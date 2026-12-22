@@ -23,7 +23,7 @@ const REGLER = {
     skate:     { namn: 'Skate',     text: 'Snabb på platten, tung uppför', platt: 1.06, uppfor: 0.98, orkUppfor: 1.35, hart: 1.03, nysno: 0.95 },
     klassiskt: { namn: 'Klassiskt', text: 'Stark uppför, sparar ork',      platt: 0.99, uppfor: 1.05, orkUppfor: 1.0,  hart: 1.0,  nysno: 1.03 }
   },
-  svarighet: { start: 8, min: -3, max: 13, lagst: 0.58, perNiva: 0.041, sekunderPerNiva: 2.5, storstaSteg: 4, senareSteg: 2, lastNiva: null },
+  svarighet: { start: 5, min: -3, max: 13, lagst: 0.58, perNiva: 0.041, sekunderPerNiva: 3, storstaSteg: 3, senareSteg: 1, minstaSteg: 0.5, loppform: 0.018, lastNiva: null },
   harfarg: 0x7a4a22, // tofsens färg, samma för alla
   startfalt: { legend: 1, svensk: 4, utland: 1 },
   // Styrkorna är spelbalans, inte ett omdöme om åkarna.
@@ -415,7 +415,7 @@ function nyttLopp() {
   typer.forEach((typ, i) => { const s = bland(105, 1370, (i + .5) / typer.length) + slump(-14, 14), v = REGLER.bana.vatska; let sp; do sp = Math.random() * 4 | 0; while (sp === forra); forra = sp; if (s > v.fran - 10 && s < v.till + 5) sp = Math.min(sp, 1);
     const mesh = new THREE.Mesh(varld.mynt[typ], varld.myntmat); punkt(s, REGLER.bana.spar[sp], mesh.position); mesh.position.y += .95; scen.add(mesh); mynt.push({ typ, s, sp, mesh, tagen: false }); });
   varld.mugg.visible = true; coachsyns = false;
-  lopp = { t: -3.6, mynt, tagna: { guld: 0, silver: 0, brons: 0 }, teknik: sparat.teknik, fore, niva: nivan(), drack: false, tips: '', tipstid: 0, klar: false, efter: 0, sist: 9, visat: {} };
+  lopp = { t: -3.6, mynt, tagna: { guld: 0, silver: 0, brons: 0 }, teknik: sparat.teknik, fore, niva: nivan(), form: 1 + slump(-1, 1) * REGLER.svarighet.loppform, drack: false, tips: '', tipstid: 0, klar: false, efter: 0, sist: 9, visat: {} };
   akare.forEach(placera); kamera(1, true); uppdateraNamn();
 }
 function idealTakt(a) { const l = klam((lutning(a.s) - .01) / .11, 0, 1), R = REGLER.rytm; return bland(R.platt, R.uppfor, l) * (lopp.teknik === 'skate' ? R.skateLangre : 1); }
@@ -462,7 +462,7 @@ function steg(dt) {
       eff *= a.skida.kraft * bland(1, a.skida.faste, upp); luft *= a.skida.glid * (ned ? a.skida.nedfor : 1);
     } else {
       const D = a.data; a.huk = ned; if (a.sedan > a.takt) { a.sedan = 0; a.sida *= -1; }
-      eff = ned ? 0 : (REGLER.svarighet.lagst + L.niva * REGLER.svarighet.perNiva) * bland(D.platt, D.uppfor, upp) * a.dagsform * (kvar < 330 ? D.slut || 1 : 1) * (a.s < 260 ? D.start || 1 : 1) * (a.s > 625 && a.s < 750 ? D.backe2 || 1 : 1) * (L.teknik === 'klassiskt' ? D.klassiskt || 1 : 1);
+      eff = ned ? 0 : (REGLER.svarighet.lagst + L.niva * REGLER.svarighet.perNiva) * bland(D.platt, D.uppfor, upp) * a.dagsform * L.form * (kvar < 330 ? D.slut || 1 : 1) * (a.s < 260 ? D.start || 1 : 1) * (a.s > 625 && a.s < 750 ? D.backe2 || 1 : 1) * (L.teknik === 'klassiskt' ? D.klassiskt || 1 : 1);
       if (ned) luft *= D.nedfor || 1;
     }
     eff *= bland(tek.platt, tek.uppfor, upp) * foref; if (a.huk) luft *= F.fartstallning;
@@ -638,9 +638,10 @@ function visaResultat() {
   for (const k in L.tagna) sparat.medaljer[k] += L.tagna[k]; const pallmedalj = ['guld', 'silver', 'brons'][pl - 1]; if (pallmedalj) sparat.medaljer[pallmedalj]++;
   sparat.lopp++; if (pl === 1) sparat.segrar++;
   // Nivån följer tidsmarginalen: stor seger ger ett stort kliv upp, stor förlust ett stort kliv ner. På pallen utan vinst ligger den kvar.
-  const steget = sparat.lopp <= 3 ? S.storstaSteg : S.senareSteg;
-  if (pl === 1) sparat.niva += klam(Math.round((o[1].mal - tid) / S.sekunderPerNiva), 1, steget);
-  if (pl > 3) { const efter = Math.round((tid - o[2].mal) / S.sekunderPerNiva * .6); sparat.niva -= klam(efter, ++sparat.forluster >= 2 ? 1 : 0, steget); if (sparat.forluster >= 2) sparat.forluster = 0; } else sparat.forluster = 0;
+  // Målet är att vinna ungefär vartannat lopp. Varje vinst gör det lite svårare och varje förlust lite lättare,
+  // med större kliv när marginalen är stor, särskilt i de tre första loppen.
+  const steget = sparat.lopp <= 3 ? S.storstaSteg : S.senareSteg, kliv = sek => klam(Math.round(sek / S.sekunderPerNiva * 2) / 2, S.minstaSteg, steget);
+  if (pl === 1) { sparat.niva += kliv(o[1].mal - tid); sparat.forluster = 0; } else { sparat.niva -= kliv(tid - o[0].mal); sparat.forluster++; }
   sparat.niva = klam(sparat.niva, S.min, S.max);
   const nu = antalMedaljer(), nya = Object.values(REGLER.drakter).filter(d => d.medaljer > fore_ && d.medaljer <= nu); spara();
   $('resrubrik').textContent = pl === 1 ? 'VM-guld!' : pl === 2 ? 'VM-silver!' : pl === 3 ? 'VM-brons!' : 'Du kom ' + ordningstal(pl); $('resrad').textContent = tidtext(tid) + (rekord ? (forra ? ', nytt rekord! Förra: ' + tidtext(forra) : ', ditt första rekord') : '. Rekord: ' + tidtext(forra)) + '.';
