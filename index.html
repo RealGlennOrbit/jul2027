@@ -1,4 +1,62 @@
-<!DOCTYPE html>
-<html lang="sv"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
-<title>Jul 2027</title><meta http-equiv="refresh" content="0;url=spel/langdskidspelet/">
-<p><a href="spel/langdskidspelet/">Öppna Längdskidspelet</a></p></html>
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta http-equiv="Content-Security-Policy" content="frame-src 'self'">
+<title>Spelportalen</title>
+<link rel="stylesheet" href="css/portal.css">
+</head>
+<body data-tema="stuga">
+<div id="himmel" aria-hidden="true"></div>
+<main id="portal" hidden>
+  <p id="notis" class="notis" role="status" hidden></p>
+  <div class="hus">
+    <div class="tak"><h1 id="husnamn">Spelportalen</h1><p id="tidskylt"></p></div>
+    <div class="fasad">
+      <ul id="fonster" class="fonster"></ul>
+      <button id="verkstadsdorr" class="port" hidden><span class="port-titel">Spelverkstaden</span><span id="porttext" class="port-text"></span></button>
+    </div>
+  </div>
+  <footer class="mark"><a class="foraldraknapp" href="foralder.html">För föräldrar</a></footer>
+</main>
+
+<main id="koppling" class="papper liten" hidden>
+  <h1>Koppla den här enheten</h1>
+  <p>Be en förälder om en kod och skriv in den här.</p>
+  <form id="kodform">
+    <label for="kod">Kod, 8 siffror</label>
+    <input id="kod" inputmode="numeric" autocomplete="one-time-code" maxlength="11" required>
+    <p id="kodfel" class="felrad" role="alert"></p>
+    <button class="knapp">Koppla</button>
+  </form>
+  <p><a href="foralder.html">Jag är förälder</a></p>
+</main>
+
+<main id="verkstad" class="verkstad" hidden>
+  <header class="rad topp"><button class="knapp svag" id="vtillbaka">Tillbaka</button><h1 id="vtitel">Spelverkstaden</h1><span id="stenar" class="stenar"></span></header>
+  <section id="vlista" class="papper"></section>
+  <section id="vchatt" class="chattvy" hidden>
+    <div class="rad verktyg" id="verktyg"></div>
+    <p id="vstatus" class="statusrad" role="status"></p>
+    <div id="logg" class="logg" aria-live="polite"></div>
+    <form id="onskeform" class="onskeform">
+      <label for="onskan" class="dold">Vad vill du bygga?</label>
+      <textarea id="onskan" rows="2" maxlength="1500" placeholder="Beskriv världen, reglerna och hur det ska se ut"></textarea>
+      <button class="knapp" id="byggknapp">Bygg</button>
+    </form>
+    <p class="finstilt">Spelbyggaren är en AI och kan göra fel. Skriv inte ditt riktiga namn, din skola eller din adress. En förälder kan läsa chatten. <button type="button" class="lank" id="storknapp">Skicka texten som en stor önskan till en förälder</button></p>
+  </section>
+</main>
+
+<section id="spelvy" hidden aria-label="Spel">
+  <header class="spelrad"><button class="knapp" id="hem">Tillbaka</button><strong id="spelnamn"></strong><span id="klocka"></span></header>
+  <div id="spelplats"></div>
+  <p id="varning" class="varning" role="status" hidden></p>
+</section>
+<dialog id="slut"><h2 id="sluttitel"></h2><p id="sluttext"></p><button class="knapp" id="slutok">Okej</button></dialog>
+<noscript>Spelportalen behöver JavaScript.</noscript>
+<script src="js/config.js"></script><script src="js/gemensamt.js"></script><script src="js/portal.js"></script><script src="js/verkstad.js"></script>
+</body>
+</html>

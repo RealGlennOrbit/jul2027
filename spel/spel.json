@@ -1,0 +1,34 @@
+[
+  {
+    "id": "langdskidspelet",
+    "titel": "Längdskidspelet",
+    "text": "Åk skidlopp i Falun och vinn medaljer.",
+    "emoji": "⛷️",
+    "bild": "bild.jpg",
+    "byggom": false,
+    "slaihop": {
+      "basta": "lagst",
+      "medaljer": "skillnad",
+      "lopp": "skillnad",
+      "segrar": "skillnad",
+      "spenderat": "skillnad",
+      "ager": "union",
+      "hemlig": "eller"
+    }
+  },
+  {
+    "id": "ane-och-fyren",
+    "titel": "Ane och fyren",
+    "text": "Sätt upp en musikal, från audition till premiär.",
+    "emoji": "🎭",
+    "bild": "bild.jpg",
+    "byggom": false,
+    "slaihop": {
+      "bast": "hogst",
+      "premiarer": "hogst",
+      "rekvisita": "union",
+      "toner": "union",
+      "himlar": "union"
+    }
+  }
+]

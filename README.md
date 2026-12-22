@@ -1,0 +1,22 @@
+# Spelportalen
+
+Barnens spelportal. Sidorna här är öppna för alla: skriv aldrig barnens namn, lösenord eller API-nycklar i repot.
+
+| Fil | Vad den gör |
+| --- | --- |
+| `index.html` | Barnens portal med spel och spelverkstad |
+| `foralder.html` | Föräldrasidan |
+| `js/config.js` | Adressen till `api.php` på webbhotellet. Tom adress ger testläge |
+| `spel/spel.json` | Listan över startspel |
+| `spel/<id>/index.html` | Ett spel i en fil |
+
+## Lägga till ett startspel
+
+1. Lägg spelet i `spel/<id>/index.html`. Id får innehålla a–z, siffror och bindestreck.
+2. Lägg till en rad i `spel/spel.json` med `id`, `titel` och `emoji`. `bild` är en kvadratisk bild i spelets mapp och kan utelämnas.
+3. Sätt `byggom` till `true` om barnen får bygga om spelet. Filen får då vara högst 150 kB.
+4. Välj på föräldrasidan vilket barn som ska se spelet.
+
+`slaihop` styr hur framsteg från två enheter läggs ihop, fält för fält: `skillnad`, `lagst`, `hogst`, `union` eller `eller`. Fält som saknas följer regeln att det senast ändrade gäller.
+
+Spelen körs i en låst ruta utan nät. De sparar med `window.portal?.spara({...})` och läser `window.portal?.data`.

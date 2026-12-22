@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta http-equiv="Content-Security-Policy" content="frame-src 'self'">
+<title>Föräldrasidan</title>
+<link rel="stylesheet" href="css/portal.css"><link rel="stylesheet" href="css/foralder.css">
+</head>
+<body class="foralder">
+<header class="ftopp"><h1 id="ftitel">Föräldrasidan</h1><a href="index.html">Till portalen</a><button class="lank" id="loggaut" hidden>Logga ut</button></header>
+<main id="inlogg" class="papper liten" hidden>
+  <form id="inform">
+    <h2>Logga in</h2>
+    <label>Familjenamn<input name="familj" autocomplete="username" required maxlength="40"></label>
+    <label>Lösenord<input name="losen" type="password" autocomplete="current-password" required></label>
+    <p class="felrad" role="alert"></p><button class="knapp">Logga in</button>
+  </form>
+  <details><summary>Skapa familjen första gången</summary>
+    <form id="nyform">
+      <label>Startkod<input name="kod" autocomplete="off" required></label><small>Koden SETUP_CODE i config.php på webbhotellet.</small>
+      <label>Familjenamn<input name="familj" autocomplete="username" required maxlength="40"></label>
+      <label>Nytt lösenord, minst 8 tecken<input name="losen" type="password" autocomplete="new-password" minlength="8" required></label>
+      <label class="kryss"><input type="checkbox" name="samtycke" required><span>Jag är vårdnadshavare, eller har vårdnadshavarens godkännande. Jag vet att verkstaden använder en AI, att det barnen skriver där skickas till Anthropic och att chattarna sparas på webbhotellet tills jag tar bort dem.</span></label>
+      <p class="felrad" role="alert"></p><button class="knapp">Skapa familjen</button>
+    </form>
+  </details>
+  <details><summary>Jag har glömt lösenordet</summary>
+    <form id="bytform">
+      <label>Startkod<input name="kod" autocomplete="off" required></label>
+      <label>Familjenamn<input name="familj" autocomplete="username" required maxlength="40"></label>
+      <label>Nytt lösenord, minst 8 tecken<input name="losen" type="password" autocomplete="new-password" minlength="8" required></label>
+      <p class="felrad" role="alert"></p><button class="knapp">Byt lösenord</button>
+    </form>
+  </details>
+</main>
+<main id="oversikt" class="oversikt" hidden></main>
+<p id="fnotis" class="fnotis" role="status" hidden></p>
+<dialog id="fraga"><h2 id="fragatitel"></h2><p id="fragatext"></p><label id="fragafalt" hidden><span></span><input id="fragasvar" maxlength="200"></label><div class="rad"><button class="knapp" id="fragaja"></button><button class="knapp svag" id="franej">Avbryt</button></div></dialog>
+<section id="granska" hidden aria-label="Granska spel">
+  <header class="spelrad"><button class="knapp" id="gstang">Stäng</button><strong id="gtitel"></strong><button class="knapp svag" id="gchattknapp">Läs chatten</button></header>
+  <div id="spelplats"></div><div id="gchatt" class="gchatt" hidden></div>
+  <footer class="gfot rad" id="gfot"><button class="knapp" id="gja">Godkänn</button><button class="knapp svag" id="gnej">Be om ändring</button></footer>
+</section>
+<script src="js/config.js"></script><script src="js/gemensamt.js"></script><script src="js/foralder.js"></script>
+</body>
+</html>

@@ -1,0 +1,59 @@
+:root{--natt:#14233f;--dis:#3d5a80;--mark:#eef4f8;--marktext:#22344f;--vagg:#a3372a;--panel:#8f2d22;--knut:#fbf7ee;--tak:#2b2b33;--dorr:#2f5d50;--ljus:#ffd67a;--ink:#1f2937;--papper:#fffdf8;--fel:#a4231b}
+[data-tema=raketbas]{--natt:#1d1640;--dis:#5b3f8f;--mark:#c9bfe0;--marktext:#2a2050;--vagg:#4f6d8f;--panel:#436080;--knut:#e8eef6;--tak:#d8572a;--dorr:#2a2050;--ljus:#8ff0e0}
+[data-tema=tradkoja]{--natt:#17352c;--dis:#5f8f5a;--mark:#4d7a3f;--marktext:#fff;--vagg:#8a5a33;--panel:#7a4e2b;--knut:#e6cfa0;--tak:#2f5a2c;--dorr:#3c2a1a;--ljus:#ffe08a}
+[data-tema=fyr]{--natt:#143a5a;--dis:#7fb4cf;--mark:#e3d3a4;--marktext:#3b2f14;--vagg:#f4f1ea;--panel:#e6e1d6;--knut:#c23b32;--tak:#c23b32;--dorr:#1d4e79;--ljus:#ffd25e}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html{background:var(--natt)}
+body{margin:0;min-height:100dvh;color:var(--ink);font:17px/1.5 ui-rounded,"SF Pro Rounded","Trebuchet MS","Segoe UI",system-ui,sans-serif;background:linear-gradient(var(--natt),var(--dis) 75%) fixed}
+body.spelar{overflow:hidden}
+#himmel{position:fixed;inset:0;z-index:-1;opacity:.8;background-image:radial-gradient(#fff 1px,transparent 1.6px),radial-gradient(#fff 1px,transparent 1.4px);background-size:130px 110px,83px 97px;background-position:10px 20px,50px 60px;mask-image:linear-gradient(#000,transparent 70%)}
+h1,h2,h3{line-height:1.15;margin:0;text-wrap:balance}button,input,textarea,select{font:inherit;color:inherit}button{cursor:pointer}button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:4px solid #4da3ff;outline-offset:3px}
+.knapp{display:inline-block;min-height:44px;padding:9px 18px;border:0;border-radius:10px;background:#1d4e79;color:#fff;font-weight:700;text-decoration:none}
+.knapp.svag{background:#e4e9ef;color:#1f2937}.knapp.fara{background:#fff;color:var(--fel);box-shadow:inset 0 0 0 2px var(--fel)}.knapp.stor{width:100%;min-height:60px;font-size:1.15rem}
+.lank{border:0;background:none;padding:6px 0;color:#1d4e79;text-decoration:underline;text-align:left}
+/* Huset */
+#portal{min-height:100dvh;display:flex;flex-direction:column;justify-content:flex-end;padding-top:24px}
+.hus{width:min(760px,calc(100% - 28px));margin:0 auto}
+.tak{background:var(--tak);color:#fff;text-align:center;padding:72px 16px 20px;clip-path:polygon(50% 0,100% 74%,100% 100%,0 100%,0 74%)}
+.tak h1{font-size:clamp(1.35rem,5.4vw,2.3rem);max-width:12em;margin:0 auto}.tak p{margin:4px 0 0;font-weight:600}
+[data-tema=stuga] .tak{border-bottom:10px solid #fff}
+.fasad{margin:0 14px;padding:26px 18px 0;border:solid var(--knut);border-width:0 12px;background:repeating-linear-gradient(90deg,var(--vagg) 0 26px,var(--panel) 26px 28px)}
+.fonster{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:24px 18px}
+.ruta{display:block;width:100%;padding:0;border:0;background:none;text-align:center}
+.glas{position:relative;display:grid;place-items:center;aspect-ratio:1;border:9px solid var(--knut);background:var(--ljus);overflow:hidden;box-shadow:0 0 34px color-mix(in srgb,var(--ljus) 55%,transparent)}
+[data-tema=fyr] .glas{box-shadow:0 0 0 2px var(--dorr)}
+.glas::after{content:"";position:absolute;inset:0;background:linear-gradient(var(--knut),var(--knut)) 50%/5px 100% no-repeat,linear-gradient(var(--knut),var(--knut)) 50% 50%/100% 5px no-repeat;opacity:.85;transition:opacity .2s}
+.ruta:hover .glas::after,.ruta:focus-visible .glas::after{opacity:0}
+.glas:has(img)::after{display:none}.motiv{position:relative;z-index:1}.glas img{width:100%;height:100%;object-fit:cover}.motiv{font-size:clamp(3rem,14vw,4.6rem);line-height:1}
+.skylt{display:block;font-size:clamp(.9rem,3.9vw,1.05rem);margin:0 -3px;padding:7px 6px;background:var(--knut);color:var(--ink);font-weight:700;line-height:1.2;overflow-wrap:anywhere}
+[data-tema=fyr] .skylt{color:#fff}.av{display:block;margin:0 -3px;padding:0 6px 7px;background:var(--knut);color:var(--ink);font-size:.85rem}[data-tema=fyr] .av{color:#fff}
+.slackt .glas{background:color-mix(in srgb,var(--natt) 85%,#000);box-shadow:none}.slackt .skylt{opacity:.75}
+.port{display:block;width:min(340px,100%);margin:30px auto 0;padding:22px 16px 26px;border:10px solid var(--knut);border-bottom:0;background:repeating-linear-gradient(0deg,var(--dorr) 0 30px,color-mix(in srgb,var(--dorr) 80%,#000) 30px 32px);color:#fff}
+.port-titel{display:block;font-size:1.35rem;font-weight:800}.port-text{display:block}
+.fasad:has(.port[hidden]){padding-bottom:30px}
+.mark{background:var(--mark);color:var(--marktext);padding:20px 16px max(24px,env(safe-area-inset-bottom));text-align:center}.foraldraknapp{display:inline-block;padding:10px 16px;color:inherit;font-weight:700}
+.notis{width:min(700px,calc(100% - 28px));margin:0 auto 16px;padding:10px 14px;border-radius:10px;background:var(--papper)}
+/* Papper och listor */
+.papper{width:min(720px,calc(100% - 24px));margin:14px auto;padding:20px;border-radius:14px;background:var(--papper)}.papper.liten{max-width:440px;margin-top:12dvh}
+.papper h2{margin:26px 0 8px;font-size:1.25rem}label{font-weight:700}
+input:not([type=checkbox]),textarea,select{width:100%;min-height:46px;padding:9px 12px;border:2px solid #8593a5;border-radius:10px;background:#fff}#kod{font-size:1.6rem;letter-spacing:.14em;margin-top:4px}
+.felrad{color:var(--fel);font-weight:700;min-height:1.5em;margin:8px 0}
+.lista{list-style:none;margin:0;padding:0;display:grid;gap:8px}.listknapp{display:flex;gap:14px;align-items:center;width:100%;min-height:60px;padding:8px 14px;border:0;border-radius:10px;background:#eef2f6;text-align:left}.listknapp small{display:block}.emo{font-size:1.9rem}
+.rad{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+/* Verkstaden */
+.verkstad{min-height:100dvh;display:flex;flex-direction:column;padding-bottom:env(safe-area-inset-bottom)}
+.topp{padding:12px 14px;color:#fff;flex-wrap:nowrap}.topp h1{flex:1;font-size:1.2rem;overflow-wrap:anywhere}.stenar{padding:6px 10px;border-radius:8px;background:var(--ljus);color:#1f2937;font-weight:700;white-space:nowrap;font-size:.95rem}.stenar.slut{background:#e4e9ef}
+.chattvy{flex:1;display:flex;flex-direction:column;width:min(760px,100%);margin:0 auto;padding:12px 14px;background:var(--papper);border-radius:14px 14px 0 0}
+.statusrad{margin:8px 0;font-weight:600}.statusrad:empty{display:none}
+.logg{flex:1;display:flex;flex-direction:column;gap:10px;padding:10px 0}.bubbla{max-width:86%;margin:0;padding:10px 14px;border-radius:14px;background:#eef2f6;white-space:pre-wrap;overflow-wrap:anywhere;scroll-margin-bottom:220px}.bubbla.barn{align-self:flex-end;background:#1d4e79;color:#fff}.jobbar{font-style:italic}
+.onskeform{position:sticky;bottom:0;display:flex;gap:8px;align-items:flex-end;padding:10px 0;background:var(--papper)}.onskeform textarea{resize:vertical}.finstilt{margin:0;font-size:.88rem}
+.dold{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+/* Spelvyn */
+#spelvy{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;background:#000}
+.spelrad{display:flex;gap:12px;align-items:center;padding:4px 10px;padding-top:max(4px,env(safe-area-inset-top));background:#101827;color:#fff}.spelrad .knapp{min-height:40px;padding:6px 14px}.spelrad strong{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#spelplats{flex:1;min-height:0}.spelruta{display:block;width:100%;height:100%;border:0;background:#fff}
+.varning{position:absolute;top:64px;left:50%;translate:-50%;margin:0;padding:10px 18px;border-radius:10px;background:var(--ljus);color:#1f2937;font-weight:700;pointer-events:none;width:max-content;max-width:90%}
+dialog{border:0;border-radius:14px;padding:24px;max-width:min(420px,calc(100% - 32px));background:var(--papper);color:var(--ink)}dialog::backdrop{background:#0009}
+@media (max-width:420px){.fasad{margin:0 8px;padding:20px 12px 0}.fonster{grid-template-columns:1fr 1fr;gap:20px 12px}.stenar{font-size:.85rem}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}

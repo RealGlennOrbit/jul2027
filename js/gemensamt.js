@@ -1,0 +1,92 @@
+// Delas av portalen och föräldrasidan: serveranrop, spelrutan och synkning av framsteg.
+const $ = (s, r = document) => r.querySelector(s);
+/** Skapar ett element. Text sätts alltid som text, aldrig som HTML. */
+function el(tagg, egenskaper = {}, ...barn) {
+  const e = document.createElement(tagg);
+  for (const [k, v] of Object.entries(egenskaper)) {
+    if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+    else if (k in e && k !== 'list') e[k] = v; else if (v !== false && v != null) e.setAttribute(k, v);
+  }
+  e.append(...barn.flat().filter(b => b != null && b !== false)); return e;
+}
+class PortalFel extends Error { constructor(m, typ, kod) { super(m); this.typ = typ; this.kod = kod; } }
+async function anrop(gor, data = {}, token = '') {
+  let svar;
+  try { svar = await fetch(PORTALEN.api, { method: 'POST', body: JSON.stringify({ ...data, gor, token }), signal: AbortSignal.timeout(20000) }); }
+  catch { throw new PortalFel('Får ingen kontakt med servern. Kontrollera nätet och försök igen.', 'nat'); }
+  let j; try { j = await svar.json(); } catch { throw new PortalFel('Servern svarade konstigt. Försök igen om en stund.', 'nat'); }
+  if (!svar.ok) throw new PortalFel(j.fel || 'Något gick fel.', j.typ, svar.status);
+  return j;
+}
+const lager = {
+  las(k) { try { return JSON.parse(localStorage.getItem('spelportal.' + k)); } catch { return null; } },
+  spara(k, v) { try { v == null ? localStorage.removeItem('spelportal.' + k) : localStorage.setItem('spelportal.' + k, JSON.stringify(v)); } catch {} },
+};
+async function hamtaStartspel() { const s = await fetch('spel/spel.json', { cache: 'no-cache' }); if (!s.ok) throw new PortalFel('Spellistan saknas.'); return s.json(); }
+async function hamtaSpelfil(id) { const s = await fetch(`spel/${id}/index.html`); if (!s.ok) throw new PortalFel('Spelet gick inte att hämta.'); return s.text(); }
+
+// ---------- Spelrutan ----------
+// Varje spel körs i en låst ruta utan nät och utan tillgång till portalen. Enda vägen ut är postMessage nedan.
+const SPELPOLICY = "default-src 'none'; script-src 'unsafe-inline' blob:; worker-src blob:; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; connect-src data: blob:; form-action 'none'; base-uri 'none'";
+function skapaSpelruta(plats, { html, titel, data = null, spara = () => {}, fel = () => {} }) {
+  const js = v => JSON.stringify(v ?? null).replace(/</g, '\\u003c').replace(/\u2028|\u2029/g, '');
+  const brygga = `<meta http-equiv="Content-Security-Policy" content="${SPELPOLICY}"><script>(()=>{const ut=m=>parent.postMessage(m,'*');window.portal={data:${js(data)},spara(d){try{ut({portal:'spara',data:JSON.stringify(d)})}catch(e){}}};let n=0;const f=t=>{if(n++<3)ut({portal:'fel',text:String(t).slice(0,300)})};addEventListener('error',e=>f((e.message||'Fel')+(e.lineno?' (rad '+e.lineno+')':'')));addEventListener('unhandledrejection',e=>f(e.reason&&e.reason.message||e.reason))})()<\/script>`;
+  const start = html.match(/^\s*(?:<!doctype[^>]*>)?\s*(?:<html[^>]*>)?\s*(?:<head[^>]*>)?/i)[0];
+  const ruta = el('iframe', { title: titel, className: 'spelruta' });
+  ruta.setAttribute('sandbox', 'allow-scripts'); ruta.setAttribute('allow', 'autoplay; fullscreen; gamepad');
+  const lyssna = e => {
+    if (e.source !== ruta.contentWindow || !e.data) return;
+    if (e.data.portal === 'spara' && typeof e.data.data === 'string' && e.data.data.length < 60000) { try { const d = JSON.parse(e.data.data); if (d && typeof d === 'object') spara(d); } catch {} }
+    if (e.data.portal === 'fel') fel(String(e.data.text).slice(0, 300));
+  };
+  addEventListener('message', lyssna);
+  ruta.addEventListener('load', () => ruta.focus());
+  ruta.srcdoc = start + brygga + html.slice(start.length);
+  plats.replaceChildren(ruta);
+  return { ruta, stang() { removeEventListener('message', lyssna); ruta.remove(); } };
+}
+
+// ---------- Framsteg på flera enheter ----------
+const lika = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const objekt = v => v && typeof v === 'object' && !Array.isArray(v);
+/** Lägger det som ändrats sedan bas (min mot bas) ovanpå serverns data. Reglerna per fält finns i spel.json. */
+function slaIhop(bas, min, deras, regler = {}) {
+  if (!objekt(deras)) return min;
+  bas = objekt(bas) ? bas : {}; const ut = {};
+  for (const k of new Set([...Object.keys(deras), ...Object.keys(min)])) ut[k] = falt(bas[k], min[k], deras[k], regler[k]);
+  return ut;
+}
+function falt(b, m, d, regel) {
+  if (m === undefined) return d; if (d === undefined) return m;
+  if (regel === 'skillnad' || regel === 'lagst' || regel === 'hogst') {
+    if (objekt(m) && objekt(d)) { const ut = {}; for (const k of new Set([...Object.keys(m), ...Object.keys(d)])) ut[k] = falt(b?.[k], m[k], d[k], regel); return ut; }
+    if (Array.isArray(m) && Array.isArray(d)) return Array.from({ length: Math.max(m.length, d.length) }, (_, i) => falt(b?.[i], m[i], d[i], regel));
+    if (typeof m !== 'number') return d; if (typeof d !== 'number') return m;
+    return regel === 'skillnad' ? d + m - (typeof b === 'number' ? b : 0) : regel === 'lagst' ? Math.min(m, d) : Math.max(m, d);
+  }
+  if (regel === 'union' && Array.isArray(m) && Array.isArray(d)) return [...new Set([...d, ...m])];
+  if (regel === 'eller') return !!(m || d);
+  return lika(m, b) ? d : m; // senast ändrad gäller
+}
+/** Framsteg för ett spel. bas = vad spelet kände till vid senaste synk, server = det som ligger på servern. */
+class Framsteg {
+  constructor(id, regler, token) { this.id = id; this.regler = regler; this.token = token; this.nyckel = `data.${token ? token.split('.')[1] : 'test'}.${id}`; this.x = lager.las(this.nyckel) || { bas: null, nu: null, server: null, rev: 0, vantar: false }; this.jobb = null; }
+  async oppna() {
+    if (this.token) try {
+      const s = await anrop('hamtaData', { spel: this.id }, this.token); this.x.server = s.data ? JSON.parse(s.data) : null; this.x.rev = s.rev;
+      if (this.x.vantar) await this.skicka(); if (!this.x.vantar) this.x.bas = this.x.nu = this.x.server;
+    } catch (e) { if (e.typ === 'token') throw e; }
+    lager.spara(this.nyckel, this.x); return this.x.nu;
+  }
+  spara(d) { this.x.nu = d; this.x.vantar = true; lager.spara(this.nyckel, this.x); clearTimeout(this.vila); this.vila = setTimeout(() => this.skicka(), 400); }
+  skicka() { clearTimeout(this.vila); return this.jobb = (this.jobb || Promise.resolve()).then(() => this._skicka()).catch(() => {}); }
+  async _skicka() {
+    const x = this.x; if (!this.token || !x.vantar) return;
+    for (let i = 0; i < 4; i++) {
+      const nu = x.nu, hel = slaIhop(x.bas, nu, x.server, this.regler);
+      const s = await anrop('sparaData', { spel: this.id, rev: x.rev, data: JSON.stringify(hel) }, this.token);
+      if (s.konflikt) { x.server = s.data ? JSON.parse(s.data) : null; x.rev = s.rev; continue; }
+      x.server = hel; x.rev = s.rev; x.bas = nu; x.vantar = !lika(nu, x.nu); lager.spara(this.nyckel, x); if (!x.vantar) return;
+    }
+  }
+}
