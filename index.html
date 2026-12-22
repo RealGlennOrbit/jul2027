@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex,nofollow">
 <meta http-equiv="Content-Security-Policy" content="frame-src 'self'">
 <title>Spelportalen</title>
-<link rel="stylesheet" href="css/portal.css?v=6">
+<link rel="stylesheet" href="css/portal.css?v=8">
 </head>
 <body data-tema="stuga">
 <div id="himmel" aria-hidden="true"></div>
@@ -19,11 +19,27 @@
       <button id="verkstadsdorr" class="port" hidden><span class="port-titel">Spelverkstaden</span><span id="porttext" class="port-text"></span></button>
     </div>
   </div>
-  <footer class="mark"><a class="foraldraknapp" href="foralder.html">För föräldrar</a></footer>
+  <footer class="mark"><a class="foraldraknapp" href="foralder.html">För föräldrar</a><button id="byt" class="foraldraknapp bytknapp" hidden>Byt spelare</button></footer>
+</main>
+
+<main id="vem" class="papper vem" hidden>
+  <h1>Vem spelar?</h1>
+  <ul id="spelare" class="spelare"></ul>
+  <p id="vemfel" class="felrad" role="alert"></p>
+  <div class="rad"><button class="knapp svag" id="nyspelare">Lägg till en spelare</button><a class="foraldraknapp" href="foralder.html">För föräldrar</a></div>
+</main>
+
+<main id="figur" class="papper vem" hidden>
+  <h1 id="figurnamn"></h1>
+  <p id="figurtext" role="status"></p>
+  <div id="platser" class="platser" aria-hidden="true"></div>
+  <p id="figurfel" class="felrad" role="alert"></p>
+  <div id="figurer" class="figurer"></div>
+  <div class="rad"><button class="knapp svag" id="figurtillbaka">Tillbaka</button><button class="knapp svag" id="figursudda">Sudda</button></div>
 </main>
 
 <main id="koppling" class="papper liten" hidden>
-  <h1>Koppla den här enheten</h1>
+  <h1 id="kopplatitel">Koppla den här enheten</h1>
   <p>Be en förälder om en kod och skriv in den här.</p>
   <form id="kodform">
     <label for="kod">Kod, 8 siffror</label>
@@ -32,6 +48,7 @@
     <button class="knapp">Koppla</button>
   </form>
   <p><a href="foralder.html">Jag är förälder</a></p>
+  <button class="knapp svag" id="kopplatillbaka" hidden>Tillbaka</button>
 </main>
 
 <main id="verkstad" class="verkstad" hidden>
@@ -57,6 +74,6 @@
 </section>
 <dialog id="slut"><h2 id="sluttitel"></h2><p id="sluttext"></p><button class="knapp" id="slutok">Okej</button></dialog>
 <noscript>Spelportalen behöver JavaScript.</noscript>
-<script src="js/config.js?v=6"></script><script src="js/gemensamt.js?v=6"></script><script src="js/portal.js?v=6"></script><script src="js/verkstad.js?v=6"></script>
+<script src="js/config.js?v=8"></script><script src="js/gemensamt.js?v=8"></script><script src="js/portal.js?v=8"></script><script src="js/verkstad.js?v=8"></script>
 </body>
 </html>

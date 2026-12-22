@@ -1,7 +1,7 @@
 // Barnets portal: huset med spelfönster, kopplingen till servern, speltiden och spelvyn.
-let token = lager.las('token') || '', lage = null, startspel = [], pagar = null;
+let token = '', lage = null, startspel = [], pagar = null;
 const testlage = !PORTALEN.api;
-const vyer = ['portal', 'koppling', 'verkstad'];
+const vyer = ['portal', 'koppling', 'verkstad', 'vem', 'figur'];
 function visa(id) { for (const v of vyer) $('#' + v).hidden = v !== id; scrollTo(0, 0); }
 const agare = n => /[sxz]$/i.test(n) ? n : n + 's';
 const tidtext = s => s >= 3600 ? `${Math.floor(s / 3600)} tim ${Math.floor(s % 3600 / 60)} min` : s >= 60 ? `${Math.ceil(s / 60)} min` : `${Math.max(0, Math.ceil(s))} sek`;
@@ -14,10 +14,10 @@ const visaFel = e => ruta('Hoppsan!', e.message);
 // ---------- Läget från servern ----------
 async function hamtaLage() {
   if (testlage) { lage = { namn: '', tema: 'stuga', tid: { kvar: Infinity }, startspel: null, dolda: [], spel: [], mina: [], verkstad: false }; return; }
-  try { lage = await anrop('lage', {}, token); lage.dag = new Date().toDateString(); lager.spara('lage', lage); notis(''); }
+  try { lage = await anrop('lage', {}, token); lage.dag = new Date().toDateString(); lager.spara(lagenyckel(), lage); notis(''); }
   catch (e) {
-    if (e.typ === 'token') { token = ''; lager.spara('token', null); lager.spara('lage', null); throw e; }
-    const s = lage || lager.las('lage'); if (!s || s.dag !== new Date().toDateString()) throw e;
+    if (e.typ === 'token') { glomSpelare(); throw e; }
+    const s = lage || lager.las(lagenyckel()); if (!s || s.dag !== new Date().toDateString()) throw e;
     lage = s; notis('Ingen kontakt med servern. Startspelen fungerar ändå, och dina framsteg sparas när nätet är tillbaka.');
   }
 }
@@ -62,7 +62,7 @@ function tick() {
 }
 async function puls(slut = false) {
   if (testlage || !pagar && !slut) return; if (pagar) pagar.puls = 0;
-  try { const r = await anrop('puls', { slut }, token); lage.tid = r.tid; lager.spara('lage', lage); } catch (e) { if (e.typ === 'token') { if (pagar) await avsluta(); starta(); } }
+  try { const r = await anrop('puls', { slut }, token); lage.tid = r.tid; lager.spara(lagenyckel(), lage); } catch (e) { if (e.typ === 'token') { if (pagar) await avsluta(); starta(); } }
 }
 async function avsluta() {
   const p = pagar; if (!p?.ruta) return; clearInterval(p.tick); p.ruta.stang(); pagar = null;
@@ -80,16 +80,85 @@ setInterval(() => { if (!pagar && lage && !testlage && !document.hidden && !$('#
 let fyllt = 0;
 setInterval(() => { if (!testlage && token && lage && !document.hidden && Date.now() - fyllt > 60000 && egnaStartspel().some(s => s.speldata)) { fyllt = Date.now(); fyllSpeldata(token); } }, 15000);
 
+// ---------- Vem spelar? ----------
+// Varje spelare på enheten har en post i 'spelare'. Den innehåller bara ett lås. Nyckeln till barnets portal
+// kommer från servern när figurkoden stämmer, och ligger bara kvar så länge fliken är öppen.
+const FIGURER = { rav: ['🦊', 'Räv'], groda: ['🐸', 'Groda'], uggla: ['🦉', 'Uggla'], blackfisk: ['🐙', 'Bläckfisk'], raket: ['🚀', 'Raket'], boll: ['⚽', 'Boll'], regnbage: ['🌈', 'Regnbåge'], jordgubbe: ['🍓', 'Jordgubbe'], gitarr: ['🎸', 'Gitarr'], stjarna: ['⭐', 'Stjärna'], skoldpadda: ['🐢', 'Sköldpadda'], hatt: ['🎩', 'Hatt'] };
+let spelare = lager.las('spelare') || [], aktiv = null, figur = null;
+const spelarId = t => t.split('.').slice(0, 2).join('.');
+const lagenyckel = () => 'lage.' + (token ? spelarId(token) : 'ingen');
+const sparaSpelare = () => lager.spara('spelare', spelare);
+function minns(t) { try { t ? sessionStorage.setItem('spelportal.aktiv', t) : sessionStorage.removeItem('spelportal.aktiv'); } catch {} }
+function oppnaFor(t) { token = t; aktiv = spelarId(t); minns(t); lage = null; }
+function glomSpelare() { lager.spara(lagenyckel(), null); spelare = spelare.filter(s => s.id !== aktiv); sparaSpelare(); token = ''; aktiv = null; minns(''); }
+/** Ny koppling, eller en från innan figurkoderna fanns: byt nyckeln mot ett lås. Klarar inte servern det används nyckeln direkt. */
+async function laggTill(t) {
+  const id = spelarId(t), post = { id, namn: '', tema: 'stuga' };
+  try { post.las = (await anrop('gorLas', {}, t)).las; } catch (e) { if (e.typ === 'token') throw e; post.token = t; }
+  spelare = [...spelare.filter(s => s.id !== id), post]; sparaSpelare(); return post;
+}
+async function visaVem(fel = '') {
+  token = ''; aktiv = null; lage = null; minns(''); document.body.dataset.tema = 'stuga'; document.title = 'Spelportalen'; $('#vemfel').textContent = fel; ritaVem(); visa('vem');
+  const svar = await Promise.all(spelare.map(async s => {
+    try {
+      if (s.token) { const n = await laggTill(s.token); if (n.token) { const l = await anrop('lage', {}, n.token); return { ...n, namn: l.namn, tema: l.tema }; } s = n; }
+      return { ...s, ...await anrop('vem', { las: s.las }) };
+    } catch (e) { return e.typ === 'token' ? null : s; }
+  }));
+  spelare = svar.filter(Boolean); sparaSpelare(); if (!spelare.length) return visaKoppling(); if (!$('#vem').hidden) ritaVem();
+}
+function ritaVem() {
+  $('#spelare').replaceChildren(...spelare.map(s => el('li', {}, el('button', { className: 'spelarknapp', 'data-tema': s.tema, onclick: () => valj(s) }, el('span', { className: 'minihus', 'aria-hidden': 'true' }), el('span', {}, s.namn || 'Spelare')))));
+}
+async function valj(s) {
+  if (s.token) { oppnaFor(s.token); return starta(); } // servern saknar stöd för figurkoder
+  let v; try { v = await anrop('vem', { las: s.las }); } catch (e) { return visaVem(e.typ === 'token' ? 'Den spelaren är inte kopplad längre. Be en förälder om en ny kod.' : e.message); }
+  Object.assign(s, v); sparaSpelare(); document.body.dataset.tema = s.tema; figur = { s, ny: !v.harKod, forsta: null, val: [], jobbar: false }; $('#figurfel').textContent = ''; ritaFigur(); visa('figur');
+}
+function ritaFigur() {
+  const { s, ny, forsta, val } = figur; $('#figurnamn').textContent = `Hej ${s.namn}!`;
+  $('#figurtext').textContent = !ny ? 'Tryck på dina fyra figurer i rätt ordning.' : forsta ? 'Tryck samma figurer en gång till.' : 'Välj fyra figurer som blir din hemliga kod. Ordningen är viktig, och samma figur får användas flera gånger.';
+  $('#platser').replaceChildren(...[0, 1, 2, 3].map(i => el('span', { className: val[i] ? 'fylld' : '' }, val[i] ? (ny ? FIGURER[val[i]][0] : '●') : '')));
+  if (!$('#figurer').childElementCount) $('#figurer').replaceChildren(...Object.entries(FIGURER).map(([k, [bild, namn]]) => el('button', { type: 'button', 'aria-label': namn, onclick: () => tryck(k) }, bild)));
+}
+async function tryck(k) {
+  const f = figur; if (!f || f.jobbar || f.val.length > 3) return; $('#figurfel').textContent = ''; f.val.push(k); ritaFigur(); if (f.val.length < 4) return;
+  f.jobbar = true; await new Promise(r => setTimeout(r, 350));
+  const om = t => { f.val = []; f.jobbar = false; $('#figurfel').textContent = t; ritaFigur(); };
+  if (f.ny && !f.forsta) { f.forsta = f.val; return om(''); }
+  if (f.ny && f.forsta.join() !== f.val.join()) { f.forsta = null; return om('Det blev inte samma figurer. Välj om från början.'); }
+  try { const r = await anrop('figurkod', { las: f.s.las, kod: f.val, ny: f.ny }); if (figur !== f) return; figur = null; oppnaFor(r.token); await starta(); }
+  catch (e) { if (figur !== f) return; if (e.typ === 'token') return visaVem('Den spelaren är inte kopplad längre. Be en förälder om en ny kod.'); if (e.typ === 'kodbyte') return valj(f.s); om(e.message); }
+}
+$('#figurtillbaka').onclick = () => { figur = null; visaVem(); };
+$('#figursudda').onclick = () => { if (figur && !figur.jobbar) { figur.val.pop(); ritaFigur(); } };
+$('#byt').onclick = () => visaVem();
+// Har portalen legat i bakgrunden i en kvart får nästa person visa vem hen är.
+let doldSedan = 0;
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { doldSedan = Date.now(); return; }
+  if (doldSedan && Date.now() - doldSedan > 900000 && token && !pagar && spelare.find(s => s.id === aktiv)?.las) visaVem();
+});
+
 // ---------- Koppla enheten ----------
+function visaKoppling() { $('#kopplatitel').textContent = spelare.length ? 'Lägg till en spelare' : 'Koppla den här enheten'; $('#kopplatillbaka').hidden = !spelare.length; $('#kodfel').textContent = ''; visa('koppling'); }
+$('#nyspelare').onclick = visaKoppling; $('#kopplatillbaka').onclick = () => visaVem();
 $('#kodform').onsubmit = async e => {
   e.preventDefault(); const k = e.submitter; k.disabled = true; $('#kodfel').textContent = '';
-  try { token = (await anrop('koppla', { kod: $('#kod').value })).token; lager.spara('token', token); $('#kod').value = ''; await starta(); }
+  try { const s = await laggTill((await anrop('koppla', { kod: $('#kod').value })).token); $('#kod').value = ''; await valj(s); }
   catch (x) { $('#kodfel').textContent = x.message; } finally { k.disabled = false; }
 };
 async function starta() {
-  if (!testlage && !token) return visa('koppling');
+  if (!testlage && !token) return spelare.length ? visaVem() : visaKoppling();
+  $('#byt').hidden = testlage;
   try { startspel = await hamtaStartspel(); lager.spara('startspel', startspel); } catch { startspel = lager.las('startspel') || []; }
-  try { await hamtaLage(); rita(); visa('portal'); }
-  catch (e) { if (e.typ === 'token') return visa('koppling'); lage = null; visa('portal'); $('#fonster').replaceChildren(); $('#tidskylt').textContent = ''; notis(e.message); setTimeout(starta, 15000); }
+  const denna = token;
+  try { await hamtaLage(); if (token !== denna) return; rita(); visa('portal'); }
+  catch (e) { if (token !== denna && e.typ !== 'token') return; if (e.typ === 'token') return spelare.length ? visaVem('Den spelaren är inte kopplad längre. Be en förälder om en ny kod.') : visaKoppling(); lage = null; visa('portal'); $('#fonster').replaceChildren(); $('#tidskylt').textContent = ''; notis(e.message); setTimeout(() => { if (token === denna && !lage) starta(); }, 15000); }
 }
-starta();
+(async () => {
+  const gammal = lager.las('token'); if (gammal && !testlage) { lager.spara('token', null); lager.spara('lage', null); if (!spelare.some(s => s.id === spelarId(gammal))) { spelare.push({ id: spelarId(gammal), namn: '', tema: 'stuga', token: gammal }); sparaSpelare(); } }
+  let kvar = ''; try { kvar = sessionStorage.getItem('spelportal.aktiv') || ''; } catch {}
+  if (kvar && spelare.some(s => s.id === spelarId(kvar))) oppnaFor(kvar);
+  starta();
+})();
