@@ -76,6 +76,7 @@ dialog header{display:flex;gap:12px;align-items:flex-start;margin-bottom:12px}di
 dialog th{background:var(--ark);top:-18px}.knappar{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}.knappar .k{flex:1 1 150px}
 .stap{display:flex;align-items:flex-end;gap:4px;height:96px;margin:6px 0 2px}.stap div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;height:100%;text-align:center;font-size:.8rem;font-variant-numeric:tabular-nums}.stap i{display:block;background:var(--black);min-height:2px}.stap .nu i{background:var(--lag)}.stapt{display:flex;gap:4px;font-size:.78rem;color:var(--dov);text-align:center}.stapt span{flex:1}
 .bast{font-weight:800;background:var(--ark2)}
+.spela p.vantar{padding:14px;background:var(--black);color:#fff}.spela p.vantar b{display:block;font-family:var(--rub);font-size:1.35rem}
 .fel{color:var(--rod);font-weight:600;min-height:1.4em;margin-top:8px}
 #notis{position:fixed;left:50%;top:max(118px,16%);translate:-50% 0;padding:11px 18px;background:var(--black);color:#fff;font-weight:600;z-index:9;width:max-content;max-width:92%;border:2px solid var(--papper)}
 @media (min-width:980px){#ytor{grid-template-columns:minmax(400px,37%) minmax(0,1fr)}.yta{padding:18px 22px}#lagyta{border-right:2px solid var(--black)}.flikar{display:flex;justify-content:flex-end}.flikar button{padding:0 28px}.flikar [data-f=lag]{display:none}dialog{margin:auto}.mark td:first-child{width:auto;min-width:180px}.vyval.smal{display:none}.filt{grid-template-columns:repeat(4,1fr)}th{top:-18px}}
@@ -95,6 +96,7 @@ dialog th{background:var(--ark);top:-18px}.knappar{display:flex;flex-wrap:wrap;g
 // Allt som går att skruva på i spelet ligger här.
 const REGLER = {
   poang: { spelat60: 2, spelat: 1, mal: { MV: 6, B: 6, M: 5, A: 4 }, assist: 3, nolla: { MV: 4, B: 4, M: 1, A: 0 }, gult: -1, rott: -3 },
+  djup: { nyckelpass: 2, brytningar: 3, raddningar: 3, betyg: 8, betygP: 2 }, // säsonger med djup statistik: ett poäng per så många, och bonus för högt betyg
   avgift: 0.05,          // andel av priset som försvinner vid försäljning
   trupp: 15,             // högsta antal spelare
   oavgjort: 2,           // så få poängs skillnad räknas som oavgjort
@@ -106,12 +108,12 @@ const REGLER = {
   },
   formationer: { '4-3-3': [4, 3, 3], '4-4-2': [4, 4, 2], '3-5-2': [3, 5, 2], '3-4-3': [3, 4, 3], '5-3-2': [5, 3, 2], '4-5-1': [4, 5, 1], '5-4-1': [5, 4, 1] },
 };
-const GRUPP = { MV: 'MV', MB: 'B', VB: 'B', HB: 'B', DM: 'M', CM: 'M', OM: 'M', VM: 'M', HM: 'M', SS: 'A', CF: 'A', VY: 'A', HY: 'A' };
+const GRUPP = { MV: 'MV', MB: 'B', VB: 'B', HB: 'B', DM: 'M', CM: 'M', OM: 'M', VM: 'M', HM: 'M', SS: 'A', CF: 'A', VY: 'A', HY: 'A', BA: 'B', MF: 'M', AN: 'A' };
 const GORDNING = ['MV', 'B', 'M', 'A'];
 const LAG = [
   { namn: 'Stjärnjägarna', stil: 'Köper de dyraste stjärnorna och fyller på med billiga spelare.', vikt: (p, v) => v * (1 + Math.min(1, p.pris[0] / 600) * .35) },
-  { namn: 'Talangfabriken', stil: 'Satsar på spelare som är högst 23 år.', vikt: (p, v) => v * (p.alder <= 23 ? 1.35 : .85) },
-  { namn: 'Gamla Gardet', stil: 'Litar på rutin. Nästan alla har fyllt 29.', vikt: (p, v) => v * (p.alder >= 29 ? 1.35 : .88) },
+  { namn: 'Talangfabriken', stil: 'Satsar på spelare som är högst 23 år.', vikt: (p, v) => v * ((p.alder ?? 26) <= 23 ? 1.35 : .85) },
+  { namn: 'Gamla Gardet', stil: 'Litar på rutin. Nästan alla har fyllt 29.', vikt: (p, v) => v * ((p.alder ?? 26) >= 29 ? 1.35 : .88) },
   { namn: 'Betongmuren', stil: 'Bygger bakifrån och vill hålla nollan.', vikt: (p, v) => v * (p.g === 'B' || p.g === 'MV' ? 1.3 : .9), form: '5-3-2' },
   { namn: 'Målkalaset', stil: 'Anfaller med tre och räknar bara mål.', vikt: (p, v) => v * (p.g === 'A' ? 1.35 : .92), form: '3-4-3' },
   { namn: 'Kalkylatorerna', stil: 'Köper mest poäng för pengarna, utan att bry sig om namnet.', vikt: (p, v) => v * 1.05 },
@@ -122,7 +124,7 @@ const LAG = [
 
 /** Packar upp en säsong. Priser är i tiondels miljoner euro. */
 function lasSasong(rad) {
-  if (rad.klar) return rad.klar;
+  if (rad.klar) return rad.klar; if (rad.rader) return rad.klar = lasDjup(rad);
   const n = rad.n, start = rad.start, E = start.length, ALF = {};
   let k = 0; for (let i = 33; i < 127; i++) { const c = String.fromCharCode(i); if (!'"\\<.'.includes(c)) ALF[c] = ++k; }
   const spelare = rad.sp.split('\n').map(r => {
@@ -138,9 +140,39 @@ function lasSasong(rad) {
     p.omg = minut.map((m, r) => rakna(p, r, m, h[r] || '', rad.ins[p.klubbVid(r)][r]));
     return p;
   });
-  const S = { id: rad.id, liga: rad.liga, ar: rad.ar, n, E, start, dat: rad.dat, budget: rad.budget * 10, klubbar: rad.klubbar, spelare, perId: new Map(spelare.map(p => [p.id, p])) };
+  const S = { id: rad.id, liga: rad.liga, ar: rad.ar, n, E, start, klara: n, fore: 34, valuta: 'M€', budget: rad.budget * 10, klubbar: rad.klubbar, spelare, perId: new Map(spelare.map(p => [p.id, p])) };
   S.slut = e => e + 1 < E ? start[e + 1] : n;
   return rad.klar = S;
+}
+/** En säsong med djup statistik. De första omgångarna är försäsong: de sätter priserna men spelas inte. Säsongen kan fyllas på efter hand. */
+function lasDjup(rad) {
+  const { n, klara, fore } = rad, E = Math.floor((n - fore) / 3), start = Array.from({ length: E }, (_, i) => fore + i * 3), kl = Object.keys(rad.lag), ki = Object.fromEntries(kl.map((k, i) => [k, i])), per = new Map();
+  rad.matcher.forEach(([omg, , h, b, hm, bm], i) => { const r = omg - 1; for (const x of rad.rader[i]) {
+    const [lag, id] = x; let p = per.get(id); if (!p) { const [namn, fod, land, pos] = rad.spelare[id]; per.set(id, p = { id, namn, pos, g: GRUPP[pos], land, alder: fod ? +rad.ar - +fod.slice(0, 4) - (+fod.slice(4) > 3 ? 1 : 0) : null, seg: [], fran: 0, till: 99, minut: Array(n).fill(0), omg: Array(n).fill(null), sedd: r }); }
+    if (!p.seg.length || p.seg.at(-1)[0] !== ki[lag]) p.seg.push([ki[lag], r]); if (x.length < 5) continue;
+    const [, , min, bet, mal, ass, gult, rott, skott, , pass, nyck, tack, bryt, duell, duellV, drib, radd] = x, R = REGLER.djup, o = rakna(p, r, min, 'g'.repeat(mal) + 'a'.repeat(ass) + (gult ? 'y' : '') + (rott ? 'r' : ''), String(lag == h ? bm : hm));
+    Object.assign(o, { bet: bet / 10, skott, pass, nyck, bryt: tack + bryt, duell, duellV, drib, radd }); o.extra = Math.floor(nyck / R.nyckelpass) + Math.floor(o.bryt / R.brytningar) + Math.floor(radd / R.raddningar) + (o.bet >= R.betyg ? R.betygP : 0); o.p += o.extra; p.omg[r] = o; p.minut[r] = min;
+  } });
+  const S = { id: rad.id, liga: rad.liga, ar: rad.ar, n, E, start, klara, fore, djup: true, valuta: rad.valuta, klubbar: kl.map(k => rad.lag[k]) };
+  const spelare = [...per.values()].map(p => {
+    p.klubbVid = r => { let ut = p.seg[0][0]; for (const [k, f] of p.seg) if (f <= r) ut = k; return ut; };
+    const forst = start.findIndex(s => s > p.sedd); p.fran = forst < 0 ? 99 : forst;
+    p.forr = summera(p, 0, fore); p.pris = start.map(s => s <= klara ? varde(p, s) : 0); for (let e = 1; e < E; e++) p.pris[e] ||= p.pris[e - 1]; return p;
+  }).filter(p => p.fran < E && p.g).sort((a, b) => b.pris[0] - a.pris[0] || a.id - b.id);
+  const ord = spelare.filter(p => p.fran === 0 && p.forr.min >= fore * 45).map(p => p.pris[0]); S.budget = Math.round(ord.reduce((s, x) => s + x, 0) / Math.max(1, ord.length) * 15 * .85 / 50) * 50;
+  Object.assign(S, { spelare, perId: new Map(spelare.map(p => [p.id, p])), slut: e => e + 1 < E ? start[e + 1] : n }); return S;
+}
+/** Beräknat värde i tiondels miljoner kronor, efter speltid, betyg, mål, assist och ålder fram till omgång s. */
+function varde(p, s) {
+  let min = 0, bs = 0, bn = 0, off = 0, sen = 0; for (let r = 0; r < s; r++) { const o = p.omg[r]; if (!o) continue; min += o.min; if (o.bet) { bs += o.bet * o.min; bn += o.min; } off += o.mal * (p.g === 'A' ? .8 : 1) + o.ass * .6; if (r >= s - 6) sen += o.min; }
+  const andel = min / (s * 90) * .5 + sen / (Math.min(6, s) * 90) * .5, bet = (bs + 6.75 * 270) / (bn + 270), a = p.alder ?? 26, alder = a <= 20 ? 1.5 : a <= 23 ? 1.3 : a <= 27 ? 1.05 : a <= 30 ? .8 : .5;
+  return Math.max(5, Math.round(130 * Math.exp((bet - 6.9) * 1.6 + Math.min(1.1, off / (s + 3) * 1.3)) * (.12 + .88 * andel) * alder / 5) * 5);
+}
+/** Lägger ihop omgångarna från och med fr till men inte med till. */
+function summera(p, fr, till) {
+  const u = { match: 0, min: 0, mal: 0, ass: 0, noll: 0, gult: 0, rott: 0, p: 0, extra: 0, skott: 0, pass: 0, nyck: 0, bryt: 0, duell: 0, duellV: 0, drib: 0, radd: 0, betS: 0, betN: 0, omg: till - fr };
+  for (let r = fr; r < till; r++) { const o = p.omg[r]; if (!o) continue; u.match++; u.noll += o.noll ? 1 : 0; for (const k of ['min', 'mal', 'ass', 'gult', 'rott', 'p']) u[k] += o[k]; if (o.bet !== undefined) { for (const k of ['extra', 'skott', 'pass', 'nyck', 'bryt', 'duell', 'duellV', 'drib', 'radd']) u[k] += o[k]; if (o.bet) { u.betS += o.bet; u.betN++; } } }
+  u.bet = u.betN ? u.betS / u.betN : null; return u;
 }
 /** Poängen för en spelare i en omgång, med varje del för sig. */
 function rakna(p, r, m, h, ins) {
@@ -152,9 +184,7 @@ function rakna(p, r, m, h, ins) {
 /** Säsongen hittills, före etapp e. Bara sådant som redan har hänt. */
 function hittills(S, p, e) {
   p.hit ||= []; if (p.hit[e]) return p.hit[e];
-  const u = { match: 0, min: 0, mal: 0, ass: 0, noll: 0, gult: 0, rott: 0, p: 0 }, till = e >= S.E ? S.n : S.start[e];
-  for (let r = 0; r < till; r++) { const o = p.omg[r]; if (!o) continue; u.match++; u.min += o.min; u.mal += o.mal; u.ass += o.ass; u.noll += o.noll ? 1 : 0; u.gult += o.gult; u.rott += o.rott; u.p += o.p; }
-  u.omg = till; return p.hit[e] = u;
+  return p.hit[e] = summera(p, S.start[0], e >= S.E ? S.n : S.start[e]);
 }
 const tillganglig = (p, e) => e >= p.fran && e < p.till;
 const pris = (p, e) => p.pris[Math.min(e, p.pris.length - 1)];
@@ -165,16 +195,15 @@ function slump(fro) { let a = 0; for (const c of String(fro)) a = Math.imul(a ^ 
 /** Vad en spelare väntas ge per omgång, räknat på förra säsongen, priset och säsongen hittills. */
 function vantat(S, p, e) {
   const f = p.forr, R = REGLER.poang;
-  const andel = Math.min(1, f.min / (34 * 90)), per = f.min > 400 ? (f.mal * R.mal[p.g] + f.ass * R.assist) / (f.min / 90) : 0;
+  const hel = S.fore * 90, andel = Math.min(1, f.min / hel), per = f.min > hel * .13 ? (f.mal * R.mal[p.g] + f.ass * R.assist) / (f.min / 90) : 0;
   const prisdel = Math.min(1, Math.log10(1 + pris(p, 0)) / Math.log10(1 + S.budget / 6));
-  const bas = f.min > 900 ? andel * (2 + per + R.nolla[p.g] * .28) : prisdel * 2.3, fore = bas * .7 + prisdel * 2.6 * .3;
+  const bas = f.min > hel * .29 ? andel * (2 + per + R.nolla[p.g] * .28) : prisdel * 2.3, fore = S.djup ? f.p / S.fore * .45 + prisdel * 3 * .55 : bas * .7 + prisdel * 2.6 * .3;
   const h = hittills(S, p, e); if (!h.omg) return fore;
   const sen = e > 0 ? senaste(S, p, e, 2) : null, nu = h.p / h.omg, w = Math.min(.85, h.omg / 14);
   return fore * (1 - w) + (nu * .55 + (sen ? sen.p / sen.omg : nu) * .45) * w;
 }
 function senaste(S, p, e, antal = 1) {
-  const fr = S.start[Math.max(0, e - antal)], till = e >= S.E ? S.n : S.start[e], u = { omg: till - fr, p: 0, min: 0, mal: 0, ass: 0 };
-  for (let r = fr; r < till; r++) { const o = p.omg[r]; if (o) { u.p += o.p; u.min += o.min; u.mal += o.mal; u.ass += o.ass; } } return u;
+  return summera(p, S.start[Math.max(0, e - antal)], e >= S.E ? S.n : S.start[e]);
 }
 /** Bästa laget för en budget. Hittar rätt avvägning mellan värde och pris för varje formation. */
 function basta(kandidater, budget, former, bank = true) {
@@ -221,11 +250,11 @@ function kemi(S, xi, e) {
 }
 /** Spelar en etapp för ett lag. Spelar en startspelare inte en omgång hoppar en reserv på samma plats in. */
 function spelaEtapp(S, lag, e) {
-  const rader = new Map(), omg = []; let summa = 0; const rad = id => { if (!rader.has(id)) rader.set(id, { id, p: 0, min: 0, mal: 0, ass: 0, noll: 0, gult: 0, rott: 0, omg: [], start: lag.xi.includes(id) }); return rader.get(id); };
+  const rader = new Map(), omg = []; let summa = 0; const rad = id => { if (!rader.has(id)) rader.set(id, { id, p: 0, min: 0, mal: 0, ass: 0, noll: 0, gult: 0, rott: 0, extra: 0, omg: [], start: lag.xi.includes(id) }); return rader.get(id); };
   lag.xi.concat(lag.bank).filter(Boolean).forEach(rad);
   for (let r = S.start[e]; r < S.slut(e); r++) {
     const anv = new Set(), rec = { r, p: 0, hand: [] };
-    const ta = (id, inh) => { const o = S.perId.get(id).omg[r], x = rad(id); x.p += o.p; x.min += o.min; x.mal += o.mal; x.ass += o.ass; x.noll += o.noll ? 1 : 0; x.gult += o.gult; x.rott += o.rott; x.omg.push(o); rec.p += o.p; if (inh || o.mal || o.ass || o.noll && S.perId.get(id).g !== 'M' || o.rott) rec.hand.push({ id, inh, o }); };
+    const ta = (id, inh) => { const o = S.perId.get(id).omg[r], x = rad(id); x.p += o.p; x.min += o.min; x.mal += o.mal; x.ass += o.ass; x.noll += o.noll ? 1 : 0; x.gult += o.gult; x.rott += o.rott; x.extra += o.extra || 0; x.omg.push(o); rec.p += o.p; if (inh || o.mal || o.ass || o.noll && S.perId.get(id).g !== 'M' || o.rott) rec.hand.push({ id, inh, o }); };
     for (const id of lag.xi) { if (!id) continue; const p = S.perId.get(id); if (p.omg[r]) { ta(id); continue; } const b = lag.bank.find(x => x && !anv.has(x) && S.perId.get(x).g === p.g && S.perId.get(x).omg[r]); if (b) { anv.add(b); ta(b, true); } }
     summa += rec.p; omg.push(rec);
   }
@@ -245,26 +274,29 @@ const $ = (s, r = document) => r.querySelector(s);
 /** Skapar ett element. Text blir alltid text, aldrig HTML. */
 function el(t, a = {}, ...barn) { const e = document.createElement(t); for (const [k, v] of Object.entries(a)) { if (v == null || v === false) continue; if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else if (k === 'class') e.className = v; else if (k === 'style') e.style.cssText = v; else e.setAttribute(k, v === true ? '' : v); } e.append(...barn.flat(9).filter(b => b != null && b !== false)); return e; }
 const tal = (n, d = 0) => Number(n).toLocaleString('sv-SE', { minimumFractionDigits: d, maximumFractionDigits: d }).replace('-', '−');
-const M = n => tal(n / 10, Math.abs(n) < 1000 && n % 10 ? 1 : 0) + ' M€', Mk = n => tal(n / 10, Math.abs(n) < 1000 && n % 10 ? 1 : 0);
+const V = () => S?.valuta || 'M€', M = n => tal(n / 10, Math.abs(n) < 1000 && n % 10 ? 1 : 0) + ' ' + V(), Mk = n => tal(n / 10, Math.abs(n) < 1000 && n % 10 ? 1 : 0);
 const stil = matchMedia('(prefers-reduced-motion: reduce)');
 const GNAMN = { MV: 'Målvakt', B: 'Back', M: 'Mittfältare', A: 'Anfallare' }, GFLER = { MV: 'Målvakter', B: 'Backar', M: 'Mittfältare', A: 'Anfallare' };
-const PNAMN = { MV: 'målvakt', MB: 'mittback', VB: 'vänsterback', HB: 'högerback', DM: 'defensiv mittfältare', CM: 'central mittfältare', OM: 'offensiv mittfältare', VM: 'vänstermittfältare', HM: 'högermittfältare', SS: 'släpande anfallare', CF: 'centeranfallare', VY: 'vänsterytter', HY: 'högerytter' };
+const PNAMN = { MV: 'målvakt', MB: 'mittback', VB: 'vänsterback', HB: 'högerback', DM: 'defensiv mittfältare', CM: 'central mittfältare', OM: 'offensiv mittfältare', VM: 'vänstermittfältare', HM: 'högermittfältare', SS: 'släpande anfallare', CF: 'centeranfallare', VY: 'vänsterytter', HY: 'högerytter', BA: 'back', MF: 'mittfältare', AN: 'anfallare' };
 const FARGER = [['#b01e33', '#fff', 'Röd'], ['#1d4fa3', '#fff', 'Blå'], ['#f2c230', '#1c1b30', 'Gul'], ['#f6f4ee', '#1c1b30', 'Vit'], ['#5b2a86', '#fff', 'Lila'], ['#0c7c86', '#fff', 'Turkos']];
 const UTM = [
   ['guld', 'Mästare', 'Vinn serien på valfri svårighet.', x => x.plats === 1],
   ['expert', 'Expertmästare', 'Vinn serien på Expert.', x => x.plats === 1 && x.g.niva === 'expert'],
   ['hemlig', 'Bara siffror', 'Vinn serien med hemliga namn.', x => x.plats === 1 && x.g.hemlig],
   ['halv', 'Halva kassan', 'Kom bland de tre bästa med halva budgeten.', x => x.plats <= 3 && x.g.halv],
-  ['unga', 'Ungdomslaget', 'Kom bland de tre bästa utan att någon gång köpa en spelare över 21 år.', x => x.plats <= 3 && x.agda.every(p => p.alder <= 21)],
+  ['unga', 'Ungdomslaget', 'Kom bland de tre bästa utan att någon gång köpa en spelare över 21 år.', x => x.plats <= 3 && x.agda.every(p => p.alder != null && p.alder <= 21)],
   ['stjarnfritt', 'Inga stjärnor', 'Vinn serien utan att någon gång betala mer än en tiondel av budgeten för en spelare.', x => x.plats === 1 && x.kop.every(k => k <= x.S.budget / 10)],
   ['landslag', 'Landslaget', 'Kom bland de tre bästa med minst åtta startspelare från samma land i varje etapp.', x => x.plats <= 3 && x.g.hist.every(h => { const l = {}; h.xi.forEach(id => { const n = x.S.perId.get(id).land; l[n] = (l[n] || 0) + 1; }); return Math.max(...Object.values(l)) >= 8; })],
   ['obesegrad', 'Obesegrad', 'Gå igenom en hel säsong utan att förlora.', x => x.rad.f === 0],
   ['klipp', 'Klippet', 'Sälj en spelare för minst dubbelt så mycket som du betalade, med minst 5 miljoner i vinst.', x => x.g.sald.some(([, k, s]) => s >= 2 * k && s - k >= 50)],
   ['facit', 'Nära facit', 'Samla minst 80 procent av facitlagets poäng.', x => x.andel >= .8],
-  ['alla5', 'Europaturné', 'Spela klart en säsong i alla fem ligorna.', x => new Set(Object.keys(D.rekord).map(k => k.split('-')[0])).size >= 5],
+  ['alla5', 'Europaturné', 'Spela klart en säsong i fem olika ligor.', x => new Set(Object.keys(D.rekord).map(k => k.split('-')[0])).size >= 5],
 ];
 const DATA = [];
-const SAS = window.portal?.speldata?.sasonger || DATA;
+const SAS = [...(window.portal?.speldata?.extra || []), ...(window.portal?.speldata?.sasonger || DATA)], EXTRA = SAS.filter(s => s.rader);
+const FT = t => S?.djup ? t.replace(/förra säsongen/, 'omgång 1–3').replace(/Förra säsongen/, 'Omgång 1–3') : t;
+/** Hur många etapper som går att spela. Säsonger som fylls på får fler efter hand. */
+const oppna9 = s => s.rader ? Math.min(9, Math.floor((s.klara - s.fore) / 3)) : 9;
 const D = Object.assign({ v: 1, spel: null, rekord: {}, bast: {}, utm: [], lagnamn: '', farg: 0 }, (window.portal ? window.portal.data : hamtaLokalt())?.v === 1 ? (window.portal ? window.portal.data : hamtaLokalt()) : {});
 const spara = () => { try { window.portal ? window.portal.spara(D) : localStorage.setItem('fotbollsspelet', JSON.stringify(D)); } catch {} };
 /** Utanför portalen sparas spelet i webbläsaren, om det går. */
@@ -288,21 +320,21 @@ function chip(text, pa, f, liten) { return el('button', { class: 'chip', type: '
 function ritaStart() {
   if (!SAS.length) return $('#start').replaceChildren(el('header', { class: 'huvud' }, el('h1', {}, 'Fotbolls\u00adspelet'), el('p', {}, 'Spelets statistik kom inte fram. Gå tillbaka och öppna spelet igen. Hjälper det inte, säg till en förälder.')));
   $('#spel').hidden = true; $('#start').hidden = false; tema();
-  const ligor = [...new Set(SAS.map(s => s.liga))]; nytt.liga ||= ligor[0]; const ar = SAS.filter(s => s.liga === nytt.liga); if (!ar.some(s => s.id === nytt.sas)) nytt.sas = ar[0].id;
-  const rad = SAS.find(s => s.id === nytt.sas), rek = D.rekord[nytt.sas], om = f => () => { f(); ritaStart(); };
-  let pag = null; if (G) { const s = SAS.find(x => x.id === G.sid); if (s) pag = el('section', { class: 'fort' }, el('h2', {}, D.lagnamn || 'Ditt lag'), el('p', {}, `${s.liga} ${s.ar}. ${G.e >= 9 ? 'Säsongen är färdigspelad.' : G.e ? `Etapp ${G.e + 1} av 9 väntar.` : 'Laget är inte klart än.'}`), el('button', { class: 'k', type: 'button', onclick: () => oppna() }, G.e >= 9 ? 'Se resultatet' : 'Fortsätt säsongen')); }
+  const ligor = [...new Set(SAS.map(s => s.liga))]; nytt.liga ||= 'Premier League'; if (!ligor.includes(nytt.liga)) nytt.liga = ligor[0]; const ar = SAS.filter(s => s.liga === nytt.liga); if (!ar.some(s => s.id === nytt.sas)) nytt.sas = ar[0].id;
+  const rad = SAS.find(s => s.id === nytt.sas), R = lasSasong(rad), bud = R.budget / 10, om = f => () => { f(); ritaStart(); };
+  let pag = null; if (G) { const s = SAS.find(x => x.id === G.sid); if (s) pag = el('section', { class: 'fort' }, el('h2', {}, D.lagnamn || 'Ditt lag'), el('p', {}, `${s.liga} ${s.ar}. ${G.e >= 9 ? 'Säsongen är färdigspelad.' : G.e >= oppna9(s) ? `Etapp ${G.e + 1} är inte klar än.` : G.e ? `Etapp ${G.e + 1} av 9 väntar.` : 'Laget är inte klart än.'}`), el('button', { class: 'k', type: 'button', onclick: () => oppna() }, G.e >= 9 ? 'Se resultatet' : 'Fortsätt säsongen')); }
   $('#start').replaceChildren(
     el('header', { class: 'huvud' }, el('h1', {}, 'Fotbolls\u00adspelet'), el('p', {}, 'Bygg ett lag av riktiga spelare. Deras riktiga matcher avgör hur det går.')), pag || '',
     el('section', { class: 'val' }, el('h2', {}, 'Lagets namn och tröja'), el('input', { type: 'text', maxlength: 22, value: D.lagnamn, placeholder: 'Skriv ett lagnamn', 'aria-label': 'Lagets namn', oninput: e => { D.lagnamn = e.target.value.trim(); }, onchange: spara }), el('div', { class: 'chips', style: 'margin-top:12px' }, FARGER.map(([f, , n], i) => el('button', { class: 'farg', type: 'button', style: `background:${f}`, 'aria-label': n, 'aria-pressed': String(D.farg === i), onclick: om(() => { D.farg = i; spara(); }) })))),
     el('section', { class: 'val' }, el('h2', {}, 'Liga'), el('div', { class: 'chips' }, ligor.map(l => chip(l, l === nytt.liga, om(() => { nytt.liga = l; }))))),
-    el('section', { class: 'val' }, el('h2', {}, 'Säsong'), el('div', { class: 'chips' }, ar.map(s => chip(s.ar, s.id === nytt.sas, om(() => { nytt.sas = s.id; }), D.rekord[s.id] ? `Rekord ${tal(D.rekord[s.id])}` : null))), el('p', { style: 'margin-top:8px' }, `Budget ${rad.budget} miljoner euro${nytt.halv ? ', halverad till ' + rad.budget / 2 : ''}.`)),
+    el('section', { class: 'val' }, el('h2', {}, 'Säsong'), el('div', { class: 'chips' }, ar.map(s => chip(s.ar, s.id === nytt.sas, om(() => { nytt.sas = s.id; }), D.rekord[s.id] ? `Rekord ${tal(D.rekord[s.id])}` : oppna9(s) < 9 ? `${oppna9(s)} av 9 etapper än så länge` : null))), el('p', { style: 'margin-top:8px' }, `Budget ${tal(bud)} miljoner ${R.djup ? 'kronor' : 'euro'}${nytt.halv ? ', halverad till ' + tal(bud / 2, bud % 2 ? 1 : 0) : ''}.${R.djup ? ' Med betyg, nyckelpassningar, tacklingar och dueller. Omgång 1–3 sätter priserna.' : ''}`)),
     el('section', { class: 'val' }, el('h2', {}, 'Motstånd'), el('div', { class: 'chips' }, Object.entries(REGLER.svarighet).map(([k, v]) => chip(v.namn, k === nytt.niva, om(() => { nytt.niva = k; }), { lagom: '80 % av budgeten, byter sällan', tuff: '92 % av budgeten, bra koll', expert: 'Hela budgeten, läser all statistik' }[k])))),
     el('section', { class: 'val' }, el('h2', {}, 'Gör det svårare'),
       el('label', { class: 'kryss' }, el('input', { type: 'checkbox', checked: nytt.hemlig, onchange: e => { nytt.hemlig = e.target.checked; } }), el('span', {}, 'Hemliga namn', el('small', {}, 'Namn och klubbar visas först när säsongen är slut. Du ser bara siffrorna.'))),
       el('label', { class: 'kryss' }, el('input', { type: 'checkbox', checked: nytt.halv, onchange: e => { nytt.halv = e.target.checked; ritaStart(); } }), el('span', {}, 'Halva budgeten', el('small', {}, 'Motståndarna har kvar sin.')))),
     el('div', { style: 'margin-top:20px' }, el('button', { class: 'k stor rod', type: 'button', onclick: () => { if (G && G.e < 9 && (G.e > 0 || G.trupp.length)) bekrafta('Börja om?', 'Säsongen du håller på med försvinner. Rekord och utmaningar finns kvar.', 'Börja ny säsong', nySasong); else nySasong(); } }, 'Börja ny säsong')),
     el('section', { class: 'val' }, el('h2', {}, `Utmaningar, ${D.utm.length} av ${UTM.length} klarade`), el('ul', { class: 'meriter' }, UTM.map(([id, n, t]) => el('li', { class: D.utm.includes(id) ? 'klar' : '' }, el('span', { class: 'm', 'aria-hidden': 'true' }, D.utm.includes(id) ? '✓' : '–'), el('span', {}, el('b', {}, n, D.utm.includes(id) && el('span', { class: 'gomd' }, ' (klarad)')), t))))),
-    el('p', { style: 'margin-top:20px;font-size:.88rem;color:var(--dov)' }, 'Statistik och marknadsvärden kommer från datasetet transfermarkt-datasets och slutar sommaren 2026. Enstaka spelare utan marknadsvärde saknas. Motståndarlagen är påhittade.'));
+    el('p', { style: 'margin-top:20px;font-size:.88rem;color:var(--dov)' }, 'Statistik och marknadsvärden för de fem stora ligorna kommer från datasetet transfermarkt-datasets och slutar sommaren 2026. Enstaka spelare utan marknadsvärde saknas.' + (EXTRA.length ? ' Allsvenskan och Eliteserien kommer från en annan statistikkälla, och spelarnas värden där är uträknade av spelet.' : '') + ' Motståndarlagen är påhittade.'));
 }
 function tema() { const [f, t] = FARGER[D.farg] || FARGER[0]; document.documentElement.style.setProperty('--lag', f); document.documentElement.style.setProperty('--lagtext', t); }
 function nySasong() {
@@ -360,7 +392,7 @@ function ritaLag() {
       full ? '' : el('p', {}, `${G.xi.filter(x => !x).length} platser är tomma. Tryck på en tom tröja för att välja spelare.`),
       full && !bk.length ? el('p', {}, 'Ingen sitter på bänken. En reserv hoppar in om någon missar en omgång.') : '',
       full && G.xi.some(id => !tillganglig(P(id), G.e)) ? el('p', { class: 'ner' }, 'En startspelare har lämnat ligan och ger inga fler poäng.') : '',
-      full ? el('button', { class: 'k stor rod', type: 'button', onclick: spelaNu }, `Spela etapp ${G.e + 1}: omgång ${S.start[G.e] + 1}–${slutR}`) : el('button', { class: 'k stor svag', type: 'button', onclick: assistent }, 'Låt assistenten fylla laget')));
+      S.slut(G.e) > S.klara ? el('p', { class: 'vantar' }, el('b', {}, `Etapp ${G.e + 1} är inte klar än.`), ' Fler omgångar fylls på efter hand, så öppna spelet igen lite senare. Så länge kan du förbereda laget eller spela en annan liga.') : full ? el('button', { class: 'k stor rod', type: 'button', onclick: spelaNu }, `Spela etapp ${G.e + 1}: omgång ${S.start[G.e] + 1}–${slutR}`) : el('button', { class: 'k stor svag', type: 'button', onclick: assistent }, 'Låt assistenten fylla laget')));
 }
 function tomPlats(g, i) { const b = bankId().map(P).filter(p => p.g === g); if (klarS()) return; if (!b.length) { filt.g = g; return tillMarknad(); } ruta(GNAMN[g], 'Välj från bänken eller köp någon ny.', el('div', { class: 'knappar' }, b.map(p => el('button', { class: 'k svag', type: 'button', onclick: () => { G.xi[i] = p.id; spara(); stang(); rita(); } }, kort(p))), el('button', { class: 'k', type: 'button', onclick: () => { stang(); filt.g = g; tillMarknad(); } }, 'Till marknaden'))); }
 function tillMarknad() { flik = 'marknad'; visaAntal = 40; rita(); $('#sidoyta').scrollTop = 0; }
@@ -368,18 +400,21 @@ function tillMarknad() { flik = 'marknad'; visaAntal = 40; rita(); $('#sidoyta')
 // ---------- Marknaden ----------
 const per90 = (v, min) => min >= 90 ? v / (min / 90) : null, h = p => hittills(S, p, G.e), sn = p => senaste(S, p, G.e, 1);
 const KOL = {
-  pris: ['M€', p => pris(p, G.e), v => Mk(v), 'Pris i miljoner euro'], alder: ['Ålder', p => p.alder, v => v, 'Ålder vid säsongsstart'],
+  pris: ['M€', p => pris(p, G.e), v => Mk(v), 'Pris i miljoner'], alder: ['Ålder', p => p.alder, v => v, 'Ålder vid säsongsstart'],
+  bet: ['Betyg', p => dj(p).bet, v => tal(v, 2), 'Snittbetyg'], nyck: ['Nyckelp.', p => per90(dj(p).nyck, dj(p).min), v => tal(v, 1), 'Nyckelpassningar per 90 minuter'], skott: ['Skott', p => per90(dj(p).skott, dj(p).min), v => tal(v, 1), 'Skott per 90 minuter'], bryt: ['Bryt', p => per90(dj(p).bryt, dj(p).min), v => tal(v, 1), 'Tacklingar och brytningar per 90 minuter'], duell: ['Duell', p => dj(p).duell >= 5 ? dj(p).duellV / dj(p).duell * 100 : null, v => tal(v) + ' %', 'Vunna dueller i procent'], drib: ['Dribbl', p => per90(dj(p).drib, dj(p).min), v => tal(v, 1), 'Lyckade dribblingar per 90 minuter'], radd: ['Rädd', p => p.g === 'MV' ? per90(dj(p).radd, dj(p).min) : null, v => tal(v, 1), 'Räddningar per 90 minuter'],
   fmatch: ['Match', p => p.forr.match, v => v, 'Matcher förra säsongen'], fmin: ['Min', p => p.forr.min, v => tal(v), 'Minuter förra säsongen'], fmal: ['Mål', p => p.forr.mal, v => v, 'Mål förra säsongen'], fass: ['Assist', p => p.forr.ass, v => v, 'Assist förra säsongen'],
   fm90: ['Mål/90', p => per90(p.forr.mal, p.forr.min), v => tal(v, 2), 'Mål per 90 minuter förra säsongen'], fa90: ['Ass/90', p => per90(p.forr.ass, p.forr.min), v => tal(v, 2), 'Assist per 90 minuter förra säsongen'],
   p: ['Poäng', p => h(p).p, v => tal(v), 'Poäng hittills'], sen: ['Senast', p => sn(p).p, v => tal(v), 'Poäng i senaste etappen'], min: ['Min', p => h(p).min, v => tal(v), 'Minuter hittills'], mal: ['Mål', p => h(p).mal, v => v, 'Mål hittills'], ass: ['Assist', p => h(p).ass, v => v, 'Assist hittills'], noll: ['Nollor', p => p.g === 'A' ? null : h(p).noll, v => v, 'Hållna nollor med minst 60 minuters spel'], kort: ['Kort', p => h(p).gult + h(p).rott, v => v, 'Gula och röda kort'],
   p90: ['P/90', p => per90(h(p).p, h(p).min), v => tal(v, 1), 'Poäng per 90 minuter'], m90: ['Mål/90', p => per90(h(p).mal, h(p).min), v => tal(v, 2), 'Mål per 90 minuter'], a90: ['Ass/90', p => per90(h(p).ass, h(p).min), v => tal(v, 2), 'Assist per 90 minuter'],
-  pm: ['P/M€', p => h(p).p / Math.max(5, pris(p, G.e)) * 10, v => tal(v, 1), 'Poäng per miljon euro'], andr: ['Värde', p => pris(p, G.e) - pris(p, 0), v => (v > 0 ? '+' : '') + Mk(v), 'Värdets ändring sedan start, miljoner euro'],
+  pm: ['P/M€', p => h(p).p / Math.max(5, pris(p, G.e)) * 10, v => tal(v, 1), 'Poäng per miljon'], andr: ['Värde', p => pris(p, G.e) - pris(p, 0), v => (v > 0 ? '+' : '') + Mk(v), 'Värdets ändring sedan start, miljoner'],
 };
-const VYER = { form: ['Form', ['p', 'sen', 'min', 'pris']], sasong: ['Säsongen', ['mal', 'ass', 'noll', 'pris']], per90: ['Per 90', ['p90', 'm90', 'a90', 'pris']], varde: ['Fynd', ['pm', 'andr', 'alder', 'pris']], forra: ['Förra året', ['fmin', 'fmal', 'fass', 'pris']], fper: ['Förra/90', ['fm90', 'fa90', 'alder', 'pris']] };
+/** Djup statistik: säsongen hittills, eller försäsongen innan första etappen. */
+const dj = p => G.e ? h(p) : p.forr;
+const VYER = { skapa: ['Offensiv', ['bet', 'nyck', 'skott', 'pris']], forsv: ['Defensiv', ['bet', 'bryt', 'duell', 'pris']], mal: ['Mer', ['drib', 'radd', 'alder', 'pris']], form: ['Form', ['p', 'sen', 'min', 'pris']], sasong: ['Säsongen', ['mal', 'ass', 'noll', 'pris']], per90: ['Per 90', ['p90', 'm90', 'a90', 'pris']], varde: ['Fynd', ['pm', 'andr', 'alder', 'pris']], forra: ['Förra året', ['fmin', 'fmal', 'fass', 'pris']], fper: ['Förra/90', ['fm90', 'fa90', 'alder', 'pris']] };
 const bredd = matchMedia('(min-width:980px)');
 function ritaMarknad() {
-  const y = $('#sidoyta'), start = !G.e; if (!vy || start && !vy.startsWith('f') || start && vy === 'form') vy = start ? 'forra' : 'form'; if (!sort) sort = start ? ['pris', -1] : ['p', -1];
-  const vyer = Object.entries(VYER).filter(([k]) => !start || k === 'forra' || k === 'fper'), kols = bredd.matches ? (start ? ['alder', 'fmatch', 'fmin', 'fmal', 'fass', 'fm90', 'fa90', 'pris'] : ['alder', 'p', 'sen', 'p90', 'min', 'mal', 'ass', 'noll', 'kort', 'm90', 'a90', 'pm', 'andr', 'pris']) : VYER[vy][1];
+  const y = $('#sidoyta'), start = !G.e; if (!vy || !S.djup && ['skapa', 'forsv', 'mal'].includes(vy) || start && !['forra', 'fper', 'skapa', 'forsv', 'mal'].includes(vy)) vy = start ? 'forra' : 'form'; if (!sort) sort = start ? ['pris', -1] : ['p', -1];
+  const djupa = ['skapa', 'forsv', 'mal'], vyer = Object.entries(VYER).filter(([k]) => djupa.includes(k) ? S.djup : !start || k === 'forra' || k === 'fper').sort((a, b) => djupa.includes(a[0]) - djupa.includes(b[0])).map(([k, [n, l]]) => [k, [S.djup ? n.replace('Förra året', 'Omg 1–3').replace('Förra/90', '1–3 per 90') : n, l]]), kols = bredd.matches ? S.djup ? (start ? ['alder', 'fmin', 'fmal', 'fass', 'bet', 'nyck', 'skott', 'bryt', 'duell', 'drib', 'radd', 'pris'] : ['alder', 'p', 'sen', 'min', 'mal', 'ass', 'noll', 'bet', 'nyck', 'skott', 'bryt', 'duell', 'radd', 'pm', 'pris']) : (start ? ['alder', 'fmatch', 'fmin', 'fmal', 'fass', 'fm90', 'fa90', 'pris'] : ['alder', 'p', 'sen', 'p90', 'min', 'mal', 'ass', 'noll', 'kort', 'm90', 'a90', 'pm', 'andr', 'pris']) : VYER[vy][1];
   if (!KOL[sort[0]] && sort[0] !== 'namn') sort = ['pris', -1];
   const om = () => { visaAntal = 40; ritaMarknad(); }, val = (n, alt, etikett) => el('select', { 'aria-label': etikett, onchange: e => { filt[n] = e.target.value; om(); } }, alt.map(([v, t]) => el('option', { value: v, selected: String(filt[n] || '') === String(v) }, t)));
   const tak = [5, 10, 20, 30, 50, 80], lander = filt.land ? 1 : 0;
@@ -387,15 +422,15 @@ function ritaMarknad() {
     jmf ? el('div', { class: 'jmfrad' }, el('span', {}, `Jämför ${namn(P(jmf))} med: tryck på en spelare.`), el('button', { class: 'lank', type: 'button', onclick: () => { jmf = null; ritaMarknad(); } }, 'Avbryt')) : '',
     el('div', { class: 'filt' }, el('input', { type: 'search', class: 'bred', placeholder: dolt() ? 'Sök nummer eller land' : 'Sök spelare, klubb eller land', 'aria-label': 'Sök', value: filt.sok || '', oninput: e => { filt.sok = e.target.value; visaAntal = 40; ritaRader(kols); } }),
       val('g', [['', 'Alla positioner'], ...GORDNING.map(g => [g, GFLER[g]])], 'Position'), val('alder', [['', 'Alla åldrar'], ['19', 'Högst 19 år'], ['21', 'Högst 21 år'], ['23', 'Högst 23 år'], ['30+', 'Minst 30 år']], 'Ålder'),
-      val('tak', [['', 'Alla priser'], ['kassa', 'Har råd med'], ...tak.map(t => [t, `Högst ${t} M€`])], 'Högsta pris'), start ? val('minst', [['', 'Alla speltider'], ['900', 'Minst 900 min förra året'], ['1800', 'Minst 1 800 min förra året']], 'Speltid') : val('minst', [['', 'Alla speltider'], ['30', 'Spelat minst 30 %'], ['60', 'Spelat minst 60 %'], ['85', 'Spelat minst 85 %']], 'Speltid')),
+      val('tak', [['', 'Alla priser'], ['kassa', 'Har råd med'], ...tak.map(t => [t, `Högst ${t} ${V()}`])], 'Högsta pris'), start ? val('minst', S.djup ? [['', 'Alla speltider'], ['90', 'Minst 90 min i omg 1–3'], ['225', 'Minst 225 min i omg 1–3']] : [['', 'Alla speltider'], ['900', 'Minst 900 min förra året'], ['1800', 'Minst 1 800 min förra året']], 'Speltid') : val('minst', [['', 'Alla speltider'], ['30', 'Spelat minst 30 %'], ['60', 'Spelat minst 60 %'], ['85', 'Spelat minst 85 %']], 'Speltid')),
     el('div', { class: 'vyval smal' }, vyer.map(([k, [n]]) => el('button', { type: 'button', 'aria-pressed': String(k === vy), onclick: () => { vy = k; if (!VYER[k][1].includes(sort[0])) sort = [VYER[k][1][k === 'forra' ? 1 : 0], -1]; ritaMarknad(); } }, n))),
-    el('table', { class: 'mark' }, el('thead', {}, el('tr', {}, el('th', { 'aria-sort': sort[0] === 'namn' ? 'ascending' : null }, el('button', { type: 'button', onclick: () => { sort = ['namn', 1]; ritaMarknad(); } }, 'Spelare')), kols.map(k => el('th', { 'aria-sort': sort[0] === k ? sort[1] < 0 ? 'descending' : 'ascending' : null, title: KOL[k][3] }, el('button', { type: 'button', 'aria-label': `Sortera på ${KOL[k][3].toLowerCase()}`, onclick: () => { sort = [k, sort[0] === k ? -sort[1] : -1]; ritaMarknad(); } }, KOL[k][0]))))), el('tbody', { id: 'mrader' })),
+    el('table', { class: 'mark' }, el('thead', {}, el('tr', {}, el('th', { 'aria-sort': sort[0] === 'namn' ? 'ascending' : null }, el('button', { type: 'button', onclick: () => { sort = ['namn', 1]; ritaMarknad(); } }, 'Spelare')), kols.map(k => el('th', { 'aria-sort': sort[0] === k ? sort[1] < 0 ? 'descending' : 'ascending' : null, title: FT(KOL[k][3]) }, el('button', { type: 'button', 'aria-label': `Sortera på ${FT(KOL[k][3]).toLowerCase()}`, onclick: () => { sort = [k, sort[0] === k ? -sort[1] : -1]; ritaMarknad(); } }, KOL[k][0].replace('M€', V())))))), el('tbody', { id: 'mrader' })),
     el('div', { id: 'mfot' }));
   ritaRader(kols);
 }
 function ritaRader(kols) {
-  const q = (filt.sok || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''), rensa = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''), omg = S.start[Math.min(G.e, 8)];
-  let l = S.spelare.filter(p => (tillganglig(p, G.e) || agd(p.id)) && (!filt.g || p.g === filt.g) && (!filt.alder || (filt.alder === '30+' ? p.alder >= 30 : p.alder <= +filt.alder)) && (!filt.tak || pris(p, G.e) <= (filt.tak === 'kassa' ? G.kassa : +filt.tak * 10)) && (!filt.minst || (G.e ? h(p).min >= omg * 90 * +filt.minst / 100 : p.forr.min >= +filt.minst)) && (!q || rensa(`${namn(p)} ${klubb(p)} ${p.land} ${dolt() ? '' : p.pos}`).includes(q)));
+  const q = (filt.sok || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''), rensa = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''), omg = S.start[Math.min(G.e, 8)] - S.start[0];
+  let l = S.spelare.filter(p => (tillganglig(p, G.e) || agd(p.id)) && (!filt.g || p.g === filt.g) && (!filt.alder || p.alder != null && (filt.alder === '30+' ? p.alder >= 30 : p.alder <= +filt.alder)) && (!filt.tak || pris(p, G.e) <= (filt.tak === 'kassa' ? G.kassa : +filt.tak * 10)) && (!filt.minst || (G.e ? h(p).min >= omg * 90 * +filt.minst / 100 : p.forr.min >= +filt.minst)) && (!q || rensa(`${namn(p)} ${klubb(p)} ${p.land} ${dolt() ? '' : p.pos}`).includes(q)));
   const f = sort[0] === 'namn' ? p => namn(p) : KOL[sort[0]][1]; l = l.map(p => [f(p), p]).sort((a, b) => sort[0] === 'namn' ? a[0].localeCompare(b[0], 'sv') : (a[0] == null) - (b[0] == null) || (a[0] - b[0]) * sort[1] || pris(b[1], G.e) - pris(a[1], G.e)).map(x => x[1]);
   $('#mrader').replaceChildren(...l.slice(0, visaAntal).map(p => el('tr', { class: `rad ${agd(p.id) ? 'min' : ''}`, onclick: () => valjRad(p) }, el('td', {}, el('button', { class: 'nk', type: 'button' }, namn(p), el('small', {}, `${p.pos}, ${dolt() ? p.land : klubb(p)}${agd(p.id) ? ', i ditt lag' : p.fran === G.e && G.e ? ', ny i ligan' : ''}`))), kols.map(k => { const v = KOL[k][1](p); return el('td', { class: k === 'andr' && v ? v > 0 ? 'upp' : 'ner' : null }, v == null ? '–' : KOL[k][2](v)); }))));
   $('#mfot').replaceChildren(!l.length ? el('p', { class: 'tomt' }, 'Ingen spelare passar. Ändra filtren eller sökningen.') : l.length > visaAntal ? el('button', { class: 'k svag', type: 'button', style: 'width:100%;margin-top:12px', onclick: () => { visaAntal += 60; ritaRader(kols); } }, `Visa fler (${l.length - visaAntal} till)`) : '');
@@ -413,33 +448,33 @@ function visaSpelare(p) {
   const e = Math.min(G.e, S.E), u = h(p), ag = agd(p.id), f = varfor(p), ix = G.xi.indexOf(p.id), et = Array.from({ length: e }, (_, i) => { let s = 0; for (let r = S.start[i]; r < S.slut(i); r++) s += p.omg[r]?.p || 0; return s; });
   const byt = ag && !klarS() ? (ix >= 0 ? bankId().map(P).filter(x => x.g === p.g).map(b => [b, ix]) : G.xi.map((id, i) => [id && P(id), i]).filter(([x, i]) => platser()[i] === p.g).map(([x, i]) => [x, i])) : [];
   const rad = (t, a, b) => el('tr', {}, el('td', {}, t), el('td', {}, a), e ? el('td', {}, b) : null), n = v => v == null ? '–' : tal(v, 2);
-  ruta(namn(p), `${PNAMN[p.pos][0].toUpperCase() + PNAMN[p.pos].slice(1)}, ${p.alder} år, ${p.land}. ${dolt() ? '' : klubb(p) + '.'}`,
-    el('div', { class: 'siffror' }, el('div', {}, el('b', {}, Mk(pris(p, G.e))), 'pris, M€'), el('div', {}, el('b', {}, e ? tal(u.p) : '–'), 'poäng hittills'), el('div', {}, el('b', {}, e && u.min >= 90 ? tal(per90(u.p, u.min), 1) : '–'), 'poäng per 90'),),
+  ruta(namn(p), `${PNAMN[p.pos][0].toUpperCase() + PNAMN[p.pos].slice(1)}, ${p.alder == null ? '' : p.alder + ' år, '}${p.land}. ${dolt() ? '' : klubb(p) + '.'}`,
+    el('div', { class: 'siffror' }, el('div', {}, el('b', {}, Mk(pris(p, G.e))), 'pris, ' + V()), el('div', {}, el('b', {}, e ? tal(u.p) : '–'), 'poäng hittills'), el('div', {}, el('b', {}, e && u.min >= 90 ? tal(per90(u.p, u.min), 1) : '–'), 'poäng per 90'),),
     ag && el('p', { style: 'margin-top:12px' }, `Du betalade ${M(ag.k)}.`),
-    el('div', { class: 'sek' }, el('table', {}, el('thead', {}, el('tr', {}, el('th', {}, el('span', {}, 'Statistik')), el('th', {}, el('span', {}, 'Förra säsongen')), e ? el('th', {}, el('span', {}, 'Den här')) : null)), el('tbody', {}, rad('Matcher', p.forr.match || '–', u.match), rad('Minuter', p.forr.min ? tal(p.forr.min) : '–', tal(u.min)), rad('Mål', p.forr.mal, u.mal), rad('Assist', p.forr.ass, u.ass), rad('Mål per 90', n(per90(p.forr.mal, p.forr.min)), n(per90(u.mal, u.min))), rad('Assist per 90', n(per90(p.forr.ass, p.forr.min)), n(per90(u.ass, u.min))), p.g !== 'A' && e ? rad('Hållna nollor', '–', u.noll) : null, e ? rad('Gula och röda kort', '–', `${u.gult} och ${u.rott}`) : null)), !p.forr.match && el('p', { style: 'margin-top:8px' }, 'Spelade inte i någon av de högstaligor som finns med förra säsongen.')),
+    el('div', { class: 'sek' }, el('table', {}, el('thead', {}, el('tr', {}, el('th', {}, el('span', {}, 'Statistik')), el('th', {}, el('span', {}, S.djup ? 'Omg\u00a01\u2060–\u20603' : 'Förra säsongen')), e ? el('th', {}, el('span', {}, 'Den här')) : null)), el('tbody', {}, rad('Matcher', p.forr.match || '–', u.match), rad('Minuter', p.forr.min ? tal(p.forr.min) : '–', tal(u.min)), rad('Mål', p.forr.mal, u.mal), rad('Assist', p.forr.ass, u.ass), rad('Mål per 90', n(per90(p.forr.mal, p.forr.min)), n(per90(u.mal, u.min))), rad('Assist per 90', n(per90(p.forr.ass, p.forr.min)), n(per90(u.ass, u.min))), p.g !== 'A' && e ? rad('Hållna nollor', '–', u.noll) : null, e ? rad('Gula och röda kort', '–', `${u.gult}\u00a0och\u00a0${u.rott}`) : null, S.djup ? ['bet', 'nyck', 'skott', 'bryt', 'duell', 'drib', 'radd'].map(k => { const v = x => { const y = KOL[k][1]({ g: p.g, hit: Array(10).fill(x), forr: x }); return y == null ? '–' : KOL[k][2](y); }; return rad(KOL[k][3].replace(' minuter', ''), v(p.forr), v(u)); }) : null, S.djup && e ? rad('Extra poäng', p.forr.extra, u.extra) : null)), !p.forr.match && !S.djup && el('p', { style: 'margin-top:8px' }, 'Spelade inte i någon av de högstaligor som finns med förra säsongen.')),
     e ? el('div', { class: 'sek' }, el('h3', {}, 'Poäng per etapp'), staplar(et, et.map((_, i) => 'E' + (i + 1)), 'Poäng', e - 1)) : null,
-    e ? el('div', { class: 'sek' }, el('h3', {}, 'Pris, M€'), staplar(p.pris.slice(0, Math.min(e + 1, 9)).map(x => x / 10), p.pris.slice(0, Math.min(e + 1, 9)).map((_, i) => 'E' + (i + 1)), 'Pris', Math.min(e, 8))) : null,
+    e ? el('div', { class: 'sek' }, el('h3', {}, 'Pris, ' + V()), staplar(p.pris.slice(0, Math.min(e + 1, 9)).map(x => x / 10), p.pris.slice(0, Math.min(e + 1, 9)).map((_, i) => 'E' + (i + 1)), 'Pris', Math.min(e, 8))) : null,
     byt.length ? el('div', { class: 'sek' }, el('h3', {}, ix >= 0 ? 'Byt mot reserv' : 'Sätt in i startelvan'), el('div', { class: 'knappar', style: 'margin-top:4px' }, byt.map(([x, i]) => el('button', { class: 'k svag', type: 'button', onclick: () => { G.xi[i] = ix >= 0 ? x.id : p.id; spara(); stang(); rita(); } }, ix >= 0 ? kort(x) : x ? `För ${kort(x)}` : 'Tom plats')))) : null,
     klarS() ? null : el('div', { class: 'knappar' }, ag ? el('button', { class: 'k rod', type: 'button', onclick: () => salj(p) }, nyss(ag) ? `Ångra köpet, ${M(ag.k)}` : `Sälj för ${M(farFor(p))}`) : el('button', { class: 'k rod', type: 'button', disabled: !!f, onclick: () => kop(p) }, `Köp för ${M(pris(p, G.e))}`), el('button', { class: 'k svag', type: 'button', onclick: () => { jmf = p.id; stang(); filt.g = p.g; tillMarknad(); } }, 'Jämför')),
     !ag && f ? el('p', { class: 'fel' }, f) : null);
 }
 function jamfor(a, b) {
-  const start = !G.e, ks = start ? ['pris', 'alder', 'fmatch', 'fmin', 'fmal', 'fass', 'fm90', 'fa90'] : ['pris', 'alder', 'p', 'sen', 'p90', 'min', 'mal', 'ass', 'm90', 'a90', 'noll', 'pm', 'andr', 'fmin', 'fmal', 'fass'], lagre = ['pris'];
-  ruta('Jämförelse', 'Det bästa värdet är markerat.', el('table', {}, el('thead', {}, el('tr', {}, el('th', {}), [a, b].map(p => el('th', {}, el('span', {}, kort(p)))))), el('tbody', {}, ks.map(k => { const [x, y] = [a, b].map(KOL[k][1]), bast = k === 'alder' || x == null || y == null || x === y ? -1 : (x > y) !== lagre.includes(k) ? 0 : 1; return el('tr', {}, el('td', {}, KOL[k][3]), [x, y].map((v, i) => el('td', { class: bast === i ? 'bast' : null }, v == null ? '–' : KOL[k][2](v)))); }))), el('div', { class: 'knappar' }, [a, b].map(p => el('button', { class: 'k svag', type: 'button', onclick: () => visaSpelare(p) }, `Visa ${kort(p)}`))));
+  const start = !G.e, ks = start ? ['pris', 'alder', 'fmatch', 'fmin', 'fmal', 'fass', 'fm90', 'fa90'] : ['pris', 'alder', 'p', 'sen', 'p90', 'min', 'mal', 'ass', 'm90', 'a90', 'noll', 'pm', 'andr', 'fmin', 'fmal', 'fass'].filter(k => k), lagre = ['pris']; if (S.djup) ks.push('bet', 'nyck', 'skott', 'bryt', 'duell', 'drib', 'radd');
+  ruta('Jämförelse', 'Det bästa värdet är markerat.', el('table', {}, el('thead', {}, el('tr', {}, el('th', {}), [a, b].map(p => el('th', {}, el('span', {}, kort(p)))))), el('tbody', {}, ks.map(k => { const [x, y] = [a, b].map(KOL[k][1]), bast = k === 'alder' || x == null || y == null || x === y ? -1 : (x > y) !== lagre.includes(k) ? 0 : 1; return el('tr', {}, el('td', {}, FT(KOL[k][3])), [x, y].map((v, i) => el('td', { class: bast === i ? 'bast' : null }, v == null ? '–' : KOL[k][2](v)))); }))), el('div', { class: 'knappar' }, [a, b].map(p => el('button', { class: 'k svag', type: 'button', onclick: () => visaSpelare(p) }, `Visa ${kort(p)}`))));
 }
-function visaLag(i) { if (!i) return; const l = G.lag[i - 1], e = Math.min(G.e, 8); ruta(lagnamn(i), LAG[i - 1].stil, el('p', {}, `Formation ${l.form}.`), el('ul', { class: 'lista2' }, l.xi.map(P).sort((a, b) => GORDNING.indexOf(a.g) - GORDNING.indexOf(b.g)).map(p => el('li', {}, el('span', {}, namn(p), el('span', { class: 'hur' }, `${p.pos}, ${p.alder} år${dolt() ? '' : ', ' + klubb(p)}`)), el('span', {}, G.e ? `${h(p).p} p` : M(pris(p, e))))))); }
+function visaLag(i) { if (!i) return; const l = G.lag[i - 1], e = Math.min(G.e, 8); ruta(lagnamn(i), LAG[i - 1].stil, el('p', {}, `Formation ${l.form}.`), el('ul', { class: 'lista2' }, l.xi.map(P).sort((a, b) => GORDNING.indexOf(a.g) - GORDNING.indexOf(b.g)).map(p => el('li', {}, el('span', {}, namn(p), el('span', { class: 'hur' }, `${p.pos}${p.alder == null ? '' : `, ${p.alder} år`}${dolt() ? '' : ', ' + klubb(p)}`)), el('span', {}, G.e ? `${h(p).p} p` : M(pris(p, e))))))); }
 function reglerna() {
   const R = REGLER.poang, r = (t, ...v) => el('tr', {}, el('td', {}, t), v.map(x => el('td', {}, String(x).replace('-', '−'))));
-  ruta('Så räknas poängen', 'Bara det som hände i de riktiga matcherna räknas.', el('table', {}, el('thead', {}, el('tr', {}, ['Händelse', 'MV, back', 'Mittfält', 'Anfall'].map(t => el('th', {}, el('span', {}, t))))), el('tbody', {}, r('Spelat minst 60 minuter', 2, 2, 2), r('Spelat 1–59 minuter', 1, 1, 1), r('Mål', R.mal.B, R.mal.M, R.mal.A), r('Assist', 3, 3, 3), r('Lagets nolla, minst 60 min', R.nolla.B, R.nolla.M, 0), r('Gult kort', R.gult, R.gult, R.gult), r('Rött kort', R.rott, R.rott, R.rott))),
+  ruta('Så räknas poängen', 'Bara det som hände i de riktiga matcherna räknas.', el('table', {}, el('thead', {}, el('tr', {}, ['Händelse', 'MV, back', 'Mittfält', 'Anfall'].map(t => el('th', {}, el('span', {}, t))))), el('tbody', {}, r('Spelat minst 60 minuter', 2, 2, 2), r('Spelat 1–59 minuter', 1, 1, 1), r('Mål', R.mal.B, R.mal.M, R.mal.A), r('Assist', 3, 3, 3), r('Lagets nolla, minst 60 min', R.nolla.B, R.nolla.M, 0), r('Gult kort', R.gult, R.gult, R.gult), r('Rött kort', R.rott, R.rott, R.rott), S.djup ? [r('Varannan nyckelpassning', 1, 1, 1), r('Var tredje tackling eller brytning', 1, 1, 1), r('Var tredje räddning', 1, 1, 1), r('Betyg 8,0 eller mer', 2, 2, 2)] : null)),
     el('div', { class: 'sek' }, el('h3', {}, 'Kemi'), el('p', { style: 'color:inherit' }, 'Varje startspelare som har minst två lagkamrater från samma klubb eller land ger 1 poäng extra per etapp. De har en gul linje under sig.')),
     el('div', { class: 'sek' }, el('h3', {}, 'Bänken'), el('p', { style: 'color:inherit' }, 'Spelar en startspelare inte alls i en omgång får en reserv med samma sorts position hans plats i den omgången.')),
-    el('div', { class: 'sek' }, el('h3', {}, 'Köp och sälj'), el('p', { style: 'color:inherit' }, 'Priset är spelarens marknadsvärde just då. När du säljer får du 95 procent av priset. Ett köp kan ångras gratis fram till nästa etapp.')),
+    el('div', { class: 'sek' }, el('h3', {}, 'Köp och sälj'), el('p', { style: 'color:inherit' }, (S.djup ? 'Priset räknas ut från speltid, betyg, mål, assist och ålder fram till etappen. ' : 'Priset är spelarens marknadsvärde just då. ') + 'När du säljer får du 95 procent av priset. Ett köp kan ångras gratis fram till nästa etapp.')),
     el('div', { class: 'sek' }, el('h3', {}, 'Matcher'), el('p', { style: 'color:inherit' }, `Flest poäng vinner etappen. Skiljer det högst ${REGLER.oavgjort} poäng blir det oavgjort. Vinst ger 3 poäng i tabellen och oavgjort 1.`)));
 }
 
 // ---------- Spela en etapp ----------
 function spelaNu() {
-  if (spelarNu || !G.xi.every(Boolean)) return; const e = G.e; $('#notis').hidden = true;
+  if (spelarNu || !G.xi.every(Boolean) || S.slut(G.e) > S.klara) return; const e = G.e; $('#notis').hidden = true;
   if (e) G.lag = G.lag.map((l, i) => datorbyten(S, l, i, e, G.niva, G.fro));
   const mitt = { xi: [...G.xi], bank: bankId() }, jag = spelaEtapp(S, mitt, e), andra = G.lag.map(l => spelaEtapp(S, l, e)), mot = matcher(e)[0][1], han = andra[mot - 1];
   G.hist.push({ xi: mitt.xi, bank: mitt.bank, alla: G.trupp.map(t => t.id), form: G.form, mot: G.lag.map(l => l.xi) }); G.hist.forEach((x, i) => { if (i < G.hist.length - 1) delete x.mot; }); G.res.push([jag.p, ...andra.map(a => a.p)]); G.e++; if (!e) vy = sort = null; if (klarS()) avgor(); spara();
@@ -458,7 +493,7 @@ function avgor() {
 function slutdata() { const t = tabell(G.res), plats = t.findIndex(r => r.i === 0) + 1, rad = t[plats - 1], fa = facit(S, G.halv ? S.budget / 2 : S.budget); return { G, g: G, S, plats, rad, tot: rad.tot, fa, andel: rad.tot / fa.v, agda: G.agda.map(P), kop: G.kop }; }
 
 // ---------- Rapporten ----------
-function hurRad(x) { const b = []; if (x.min) b.push(`${tal(x.min)} min`); if (x.mal) b.push(`${x.mal} mål`); if (x.ass) b.push(`${x.ass} assist`); if (x.noll) b.push(x.noll === 1 ? '1 nolla' : `${x.noll} nollor`); if (x.gult) b.push(x.gult === 1 ? '1 gult' : `${x.gult} gula`); if (x.rott) b.push('rött kort'); return b.join(', ') || 'Spelade inte'; }
+function hurRad(x) { const b = []; if (x.min) b.push(`${tal(x.min)} min`); if (x.mal) b.push(`${x.mal} mål`); if (x.ass) b.push(`${x.ass} assist`); if (x.noll) b.push(x.noll === 1 ? '1 nolla' : `${x.noll} nollor`); if (x.gult) b.push(x.gult === 1 ? '1 gult' : `${x.gult} gula`); if (x.rott) b.push('rött kort'); if (x.extra) b.push(`${x.extra} extrapoäng`); return b.join(', ') || 'Spelade inte'; }
 function ritaRapport() {
   const y = $('#sidoyta'); if (spelarNu) return; if (!G.res.length) return y.replaceChildren(el('p', { class: 'tomt' }, 'Här kommer matchrapporten när du har spelat första etappen.'));
   const e = G.res.length - 1, hi = G.hist[e], r = G.res[e], mot = matcher(e)[0][1], j = spelaEtapp(S, hi, e), d = r[0] - r[mot], ut = Math.abs(d) <= REGLER.oavgjort ? ['', 'Oavgjort'] : d > 0 ? ['vinst', 'Vinst'] : ['forlust', 'Förlust'];
@@ -491,7 +526,7 @@ function ritaTabell() {
 }
 function rita() {
   const t = tabell(G.res), pl = t.findIndex(r => r.i === 0) + 1; if (bredd.matches && flik === 'lag') flik = G.res.length && klarS() ? 'rapport' : 'marknad';
-  $('#topp').replaceChildren(el('button', { class: 'hem', type: 'button', 'aria-label': 'Till startsidan', onclick: () => { if (!spelarNu) ritaStart(); } }, '☰'), el('div', { class: 't' }, el('b', {}, lagnamn(0)), el('span', {}, `${klarS() ? 'Slutspelad' : `Etapp ${G.e + 1} av 9`}, ${S.liga} ${S.ar}`)), G.res.length ? el('div', { class: 'n' }, el('b', {}, pl + ':a'), 'plats') : '', el('div', { class: 'n' }, el('b', {}, Mk(G.kassa)), 'M€ kvar'));
+  $('#topp').replaceChildren(el('button', { class: 'hem', type: 'button', 'aria-label': 'Till startsidan', onclick: () => { if (!spelarNu) ritaStart(); } }, '☰'), el('div', { class: 't' }, el('b', {}, lagnamn(0)), el('span', {}, `${klarS() ? 'Slutspelad' : `Etapp ${G.e + 1} av 9`}, ${S.liga} ${S.ar}`)), G.res.length ? el('div', { class: 'n' }, el('b', {}, pl + ':a'), 'plats') : '', el('div', { class: 'n' }, el('b', {}, Mk(G.kassa)), V() + ' kvar'));
   if (pl < 3 && G.res.length) { /* 1:a och 2:a */ } else if (G.res.length) $('#topp .n b').textContent = pl + ':e';
   $('#lagyta').hidden = !bredd.matches && flik !== 'lag'; $('#sidoyta').hidden = !bredd.matches && flik === 'lag'; ritaLag();
   if (flik === 'marknad') ritaMarknad(); if (flik === 'tabell') ritaTabell(); if (flik === 'rapport') ritaRapport();

@@ -11,12 +11,29 @@ function fraga(titel, text, ja, falt) {
   return new Promise(r => { $('#fragaja').onclick = () => d.close('ja'); $('#franej').onclick = () => d.close(''); d.onclose = () => r(d.returnValue === 'ja' ? (falt ? $('#fragasvar').value.trim() : true) : false); });
 }
 function satt(t) { ftoken = t; try { t ? sessionStorage.setItem('spelportal.foralder', t) : sessionStorage.removeItem('spelportal.foralder'); } catch {} }
-function utloggad() { satt(''); fam = null; $('#oversikt').hidden = true; $('#oversikt').replaceChildren(); $('#loggaut').hidden = true; $('#inlogg').hidden = false; $('#ftitel').textContent = 'Föräldrasidan'; }
+function utloggad() { stangPaneler(); satt(''); fam = null; $('#oversikt').hidden = true; $('#oversikt').replaceChildren(); $('#loggaut').hidden = true; $('#inlogg').hidden = false; $('#ftitel').textContent = 'Föräldrasidan'; }
 async function gor(vad, data, klart) {
   try { const r = await anrop(vad, data, ftoken); await hamta(); if (klart) notis(klart); return r; }
   catch (e) { if (e.typ === 'token') utloggad(); notis(e.message); return null; }
 }
-async function hamta() { fam = await anrop('familj', {}, ftoken); rita(); }
+async function hamta() { fam = await anrop('familj', {}, ftoken); rita(); hamtaPaneler(); }
+
+// ---------- Inställningar som startspelen själva lämnar från webbhotellet ----------
+let paneler = [], panelhamtning = false;
+const speldata = async d => { const s = await fetch(PORTALEN.api.replace(/[^/]*$/, 'speldata.php'), { method: 'POST', body: JSON.stringify({ ...d, token: ftoken }), signal: AbortSignal.timeout(90000) }), j = await s.json(); if (!s.ok) throw new PortalFel(j.fel || 'Något gick fel.', j.typ, s.status); return j; };
+function stangPaneler() { for (const p of paneler) { clearTimeout(p.tid); p.ruta.remove(); } paneler = []; panelhamtning = false; }
+async function hamtaPaneler() {
+  if (panelhamtning) return; panelhamtning = true; const t = ftoken;
+  for (const s of start.filter(x => x.speldata)) try { const { panel } = await speldata({ gor: 'panel', spel: s.id }); if (panel && t === ftoken) { const p = { id: s.id, ruta: el('section', {}) }; paneler.push(p); ritaPanel(p, panel); } } catch {}
+  if (paneler.length && fam) rita();
+}
+function ritaPanel(p, d) {
+  p.lage = el('div', { role: 'status' }); const skicka = async (gor, f) => { const v = {}; for (const x of d.falt) v[x.namn] = x.typ === 'checkbox' ? f.elements[x.namn].checked : f.elements[x.namn].value; const k = [...f.querySelectorAll('button')]; k.forEach(b => { b.disabled = true; }); try { const r = await speldata({ gor, spel: p.id, varden: v }); notis(r.svar); ritaPanel(p, r.panel); } catch (e) { if (e.typ === 'token') utloggad(); notis(e.name === 'TimeoutError' ? 'Servern svarar inte. Försök igen.' : e.message); k.forEach(b => { b.disabled = false; }); } };
+  const f = el('form', { onsubmit: e => { e.preventDefault(); skicka(e.submitter?.value || d.knappar[0][0], e.target); } }, d.falt.map(x => x.typ === 'checkbox' ? kryss(x.etikett, x.namn, x.varde) : el('label', {}, x.etikett, x.typ === 'select' ? el('select', { name: x.namn }, x.val.map(([v, t]) => el('option', { value: v, selected: v === x.varde }, t))) : el('input', { name: x.namn, type: x.typ, value: x.varde, autocomplete: 'new-password', maxLength: 200 }), x.hjalp ? el('small', {}, x.hjalp) : null)), el('div', { className: 'rad' }, d.knappar.map(([v, t], i) => el('button', { className: 'knapp' + (i ? ' svag' : ''), value: v }, t))));
+  p.ruta.replaceChildren(el('h2', {}, d.rubrik), el('p', { className: 'lugn' }, d.text), p.lage, f); visaLage(p, d.lage);
+}
+function visaLage(p, l) { p.lage.replaceChildren(...l.rader.map(r => el('p', {}, r))); clearTimeout(p.tid); p.tid = setTimeout(() => puls(p), l.igen * 1000); }
+async function puls(p) { if (!paneler.includes(p)) return; if (document.hidden) { p.tid = setTimeout(() => puls(p), 5000); return; } try { visaLage(p, (await speldata({ gor: 'puls', spel: p.id })).lage); } catch (e) { if (e.typ !== 'token') p.tid = setTimeout(() => puls(p), 30000); } }
 const knapp = (t, f, c = 'svag') => el('button', { type: 'button', className: 'knapp ' + c, onclick: f }, t);
 const kryss = (t, namn, pa) => el('label', { className: 'kryss' }, el('input', { type: 'checkbox', name: namn, checked: pa }), el('span', {}, t));
 function fallbar(id, rubrik, ...barn) { const d = el('details', { open: oppna.has(id) }, el('summary', {}, rubrik), ...barn); d.addEventListener('toggle', () => d.open ? oppna.add(id) : oppna.delete(id)); return d; }
@@ -31,6 +48,7 @@ function rita() {
     el('section', {}, el('h2', {}, fam.barn.length ? 'Lägg till ett barn' : 'Börja med att lägga till barnen'), el('form', { onsubmit: e => { e.preventDefault(); gor('nyttBarn', { namn: e.target.namn.value }, 'Barnet är tillagt.'); } }, el('label', {}, 'Namn eller smeknamn', el('input', { name: 'namn', required: true, maxLength: 30, autocomplete: 'off' })), el('div', {}, el('button', { className: 'knapp' }, 'Lägg till')))),
     fam.onskningar.length ? el('section', {}, el('h2', {}, 'Stora önskningar'), el('p', { className: 'lugn' }, 'Idéer som är för stora för verkstaden. Du kan klistra in dem i en chatt med Claude.'), fam.onskningar.map(o => el('div', { className: 'post' }, el('span', {}, o.text, el('small', {}, `Av ${o.av}`)), knapp('Kopiera', () => navigator.clipboard.writeText(o.text).then(() => notis('Kopierat.'), () => notis('Det gick inte att kopiera.'))), knapp('Ta bort', () => gor('taBortOnskan', { onskan: o.id }))))) : null,
     fam.spel.length ? el('section', {}, el('h2', {}, 'Alla spel barnen har byggt'), fam.spel.map(s => el('div', { className: 'post' }, el('span', {}, `${s.emoji} ${s.titel}`, el('small', {}, `Av ${s.av}. ${{ utkast: 'Utkast', vantar: 'Väntar på dig', godkant: 'Godkänt', nekat: 'Ska ändras' }[s.status]}${s.delad ? ', delat med syskon' : ''}${s.stoppade ? `. Stoppade önskemål: ${s.stoppade}` : ''}`)), knapp('Öppna', () => granska(s)), knapp('Ta bort', async () => { if (await fraga(`Ta bort ${s.titel}?`, 'Spelet och chatten försvinner för alltid.', 'Ta bort')) gor('taBortSpel', { spel: s.id }, 'Spelet är borttaget.'); }, 'fara')))) : null,
+    ...paneler.map(p => p.ruta),
     el('section', {}, el('h2', {}, 'Kontakt med Claude'), el('p', { className: 'lugn' }, 'Kontrollera att API-nyckeln fungerar och att webbhotellet når Claude.'), knapp('Testa anslutningen', async e => { const b = e.target; b.disabled = true; try { await anrop('testaClaude', {}, ftoken); notis('Allt fungerar.'); } catch (x) { notis(x.message); } b.disabled = false; })),
   ].filter(Boolean));
 }

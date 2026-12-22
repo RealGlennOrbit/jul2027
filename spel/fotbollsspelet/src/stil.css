@@ -65,6 +65,7 @@ dialog header{display:flex;gap:12px;align-items:flex-start;margin-bottom:12px}di
 dialog th{background:var(--ark);top:-18px}.knappar{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}.knappar .k{flex:1 1 150px}
 .stap{display:flex;align-items:flex-end;gap:4px;height:96px;margin:6px 0 2px}.stap div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;height:100%;text-align:center;font-size:.8rem;font-variant-numeric:tabular-nums}.stap i{display:block;background:var(--black);min-height:2px}.stap .nu i{background:var(--lag)}.stapt{display:flex;gap:4px;font-size:.78rem;color:var(--dov);text-align:center}.stapt span{flex:1}
 .bast{font-weight:800;background:var(--ark2)}
+.spela p.vantar{padding:14px;background:var(--black);color:#fff}.spela p.vantar b{display:block;font-family:var(--rub);font-size:1.35rem}
 .fel{color:var(--rod);font-weight:600;min-height:1.4em;margin-top:8px}
 #notis{position:fixed;left:50%;top:max(118px,16%);translate:-50% 0;padding:11px 18px;background:var(--black);color:#fff;font-weight:600;z-index:9;width:max-content;max-width:92%;border:2px solid var(--papper)}
 @media (min-width:980px){#ytor{grid-template-columns:minmax(400px,37%) minmax(0,1fr)}.yta{padding:18px 22px}#lagyta{border-right:2px solid var(--black)}.flikar{display:flex;justify-content:flex-end}.flikar button{padding:0 28px}.flikar [data-f=lag]{display:none}dialog{margin:auto}.mark td:first-child{width:auto;min-width:180px}.vyval.smal{display:none}.filt{grid-template-columns:repeat(4,1fr)}th{top:-18px}}

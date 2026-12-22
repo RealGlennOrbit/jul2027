@@ -77,6 +77,9 @@ document.addEventListener('visibilitychange', () => {
 });
 setInterval(() => { if (!pagar && lage && !testlage && !document.hidden && !$('#portal').hidden) uppdatera().catch(() => {}); }, 60000);
 
+let fyllt = 0;
+setInterval(() => { if (!testlage && token && lage && !document.hidden && Date.now() - fyllt > 60000 && egnaStartspel().some(s => s.speldata)) { fyllt = Date.now(); fyllSpeldata(token); } }, 15000);
+
 // ---------- Koppla enheten ----------
 $('#kodform').onsubmit = async e => {
   e.preventDefault(); const k = e.submitter; k.disabled = true; $('#kodfel').textContent = '';

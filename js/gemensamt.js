@@ -20,16 +20,18 @@ async function bestallBana(text, bana, token) {
 }
 /** Stora datafiler till startspel ligger bredvid api.php. Senaste versionen sparas på enheten, så att spelet också går att öppna utan nät. */
 async function hamtaSpeldata(id, token) {
-  const nyckel = `speldata/${id}`; let lada = null, sparad = null;
+  const nyckel = `speldata/${id}`, hel = x => ({ ...x.data, extra: x.extra || [] }); let lada = null, sparad = null;
   try { lada = await caches.open('spelportal'); const s = await lada.match(nyckel); sparad = s ? await s.json() : null; } catch {}
   let svar, j;
   try { svar = await fetch(PORTALEN.api.replace(/[^/]*$/, 'speldata.php'), { method: 'POST', body: JSON.stringify({ spel: id, har: sparad?.v || '', token }), signal: AbortSignal.timeout(60000) }); j = await svar.json(); }
-  catch { if (sparad) return sparad.data; throw new PortalFel('Spelets data gick inte att hämta. Kontrollera nätet och försök igen.', 'nat'); }
-  if (!svar.ok) { if (sparad && svar.status >= 500) return sparad.data; throw new PortalFel(j.fel || 'Något gick fel.', j.typ, svar.status); }
-  if (j.samma && sparad) return sparad.data;
+  catch { if (sparad) return hel(sparad); throw new PortalFel('Spelets data gick inte att hämta. Kontrollera nätet och försök igen.', 'nat'); }
+  if (!svar.ok) { if (sparad && svar.status >= 500) return hel(sparad); throw new PortalFel(j.fel || 'Något gick fel.', j.typ, svar.status); }
+  if (j.samma && sparad) return hel(sparad);
   try { await lada?.put(nyckel, new Response(JSON.stringify(j))); } catch {}
-  return j.data;
+  return hel(j);
 }
+/** Låter webbhotellet göra färdigt sådant som väntar. */
+function fyllSpeldata(token) { if (PORTALEN.api && token) fetch(PORTALEN.api.replace(/[^/]*$/, 'speldata.php'), { method: 'POST', body: JSON.stringify({ gor: 'fyll', token }), signal: AbortSignal.timeout(90000) }).catch(() => {}); }
 class PortalFel extends Error { constructor(m, typ, kod) { super(m); this.typ = typ; this.kod = kod; } }
 async function anrop(gor, data = {}, token = '') {
   let svar;
