@@ -24,20 +24,21 @@ const REGLER = {
     klassiskt: { namn: 'Klassiskt', text: 'Stark uppför, sparar ork',      platt: 0.99, uppfor: 1.05, orkUppfor: 1.0,  hart: 1.0,  nysno: 1.03 }
   },
   svarighet: { start: 8, min: -3, max: 13, lagst: 0.58, perNiva: 0.041, sekunderPerNiva: 2.5, storstaSteg: 4, senareSteg: 2, lastNiva: null },
+  harfarg: 0x7a4a22, // tofsens färg, samma för alla
   startfalt: { legend: 1, svensk: 4, utland: 1 },
   // Styrkorna är spelbalans, inte ett omdöme om åkarna.
   akare: [
     { namn: 'Sixten Jernberg',   grupp: 'legend', drakt: 'ylle',     fakta: 'Tog nio OS-medaljer mellan 1956 och 1964, varav fyra guld.', styrka: 'Jämn och uthållig', platt: 1.0, uppfor: 1.01, slut: 1.03 },
     { namn: 'Thomas Wassberg',   grupp: 'legend', drakt: 'attiotal', fakta: 'Vann OS-guld på 15 km 1980 med en hundradels sekund.', styrka: 'Starkast i slutet', platt: 0.99, uppfor: 1.01, slut: 1.07 },
     { namn: 'Gunde Svan',        grupp: 'legend', drakt: 'attiotal', fakta: 'Har fyra OS-guld och sju VM-guld.', styrka: 'Stark uppför', platt: 0.99, uppfor: 1.07 },
-    { namn: 'Charlotte Kalla',   grupp: 'legend', drakt: 'sverige',  fakta: 'Har nio OS-medaljer och vann det allra första guldet i OS 2018.', styrka: 'Snabb på platten', platt: 1.05, uppfor: 0.99 },
-    { namn: 'Ebba Andersson',    grupp: 'svensk', drakt: 'sverige',  fakta: 'Vann femmilen i OS 2026, den första för damer i OS.', styrka: 'Svår att skaka av', platt: 1.01, uppfor: 1.02, slut: 1.02 },
+    { namn: 'Charlotte Kalla',   tofs: true, grupp: 'legend', drakt: 'sverige',  fakta: 'Har nio OS-medaljer och vann det allra första guldet i OS 2018.', styrka: 'Snabb på platten', platt: 1.05, uppfor: 0.99 },
+    { namn: 'Ebba Andersson',    tofs: true, grupp: 'svensk', drakt: 'sverige',  fakta: 'Vann femmilen i OS 2026, den första för damer i OS.', styrka: 'Svår att skaka av', platt: 1.01, uppfor: 1.02, slut: 1.02 },
     { namn: 'Edvin Anger',       grupp: 'svensk', drakt: 'sverige',  fakta: 'Tog två brons på VM 2025, i stafett och sprintstafett.', styrka: 'Stark på upploppet', platt: 1.02, uppfor: 0.99, slut: 1.06 },
     { namn: 'Calle Halfvarsson', grupp: 'svensk', drakt: 'sverige',  fakta: 'Var med och vann världscupens mixedstafett i Falun 2023.', styrka: 'Offensiv start', platt: 1.01, uppfor: 1.0, start: 1.1 },
-    { namn: 'Frida Karlsson',    grupp: 'svensk', drakt: 'sverige',  fakta: 'Vann två individuella guld i OS 2026.', styrka: 'Hög fart hela loppet', platt: 1.03, uppfor: 1.02 },
-    { namn: 'Jonna Sundling',    grupp: 'svensk', drakt: 'sverige',  fakta: 'Vann sprintstafetten i OS 2026 med Maja Dahlqvist.', styrka: 'Explosiv i andra backen', platt: 1.02, uppfor: 1.0, backe2: 1.12 },
-    { namn: 'Linn Svahn',        grupp: 'svensk', drakt: 'sverige',  fakta: 'Vann OS-guld i sprint 2026.', styrka: 'Snabb spurt', platt: 1.02, uppfor: 0.99, slut: 1.08 },
-    { namn: 'Jessie Diggins',    grupp: 'utland', drakt: 'usa',      fakta: 'Var med och tog USA:s första OS-guld i längdskidor, 2018.', styrka: 'Snabb nedför', platt: 1.02, uppfor: 1.0, nedfor: 0.86 },
+    { namn: 'Frida Karlsson',    tofs: true, grupp: 'svensk', drakt: 'sverige',  fakta: 'Vann två individuella guld i OS 2026.', styrka: 'Hög fart hela loppet', platt: 1.03, uppfor: 1.02 },
+    { namn: 'Jonna Sundling',    tofs: true, grupp: 'svensk', drakt: 'sverige',  fakta: 'Vann sprintstafetten i OS 2026 med Maja Dahlqvist.', styrka: 'Explosiv i andra backen', platt: 1.02, uppfor: 1.0, backe2: 1.12 },
+    { namn: 'Linn Svahn',        tofs: true, grupp: 'svensk', drakt: 'sverige',  fakta: 'Vann OS-guld i sprint 2026.', styrka: 'Snabb spurt', platt: 1.02, uppfor: 0.99, slut: 1.08 },
+    { namn: 'Jessie Diggins',    tofs: true, grupp: 'utland', drakt: 'usa',      fakta: 'Var med och tog USA:s första OS-guld i längdskidor, 2018.', styrka: 'Snabb nedför', platt: 1.02, uppfor: 1.0, nedfor: 0.86 },
     { namn: 'Iivo Niskanen',     grupp: 'utland', drakt: 'finland',  fakta: 'Har tagit guld i tre OS i rad: 2014, 2018 och 2022.', styrka: 'Stark i klassiskt', platt: 1.0, uppfor: 1.01, klassiskt: 1.04 }
   ],
   // tröja, byxor, detalj, mössa. Medaljer = så många samlade medaljer som krävs.
@@ -337,7 +338,7 @@ const UPP = new V3(0, 1, 0), _d = new V3(), _q = new THREE.Quaternion();
 function mellan(m, a, b) { _d.copy(a).sub(b); const l = _d.length() || .001; m.position.copy(a); m.quaternion.setFromUnitVectors(UPP, _d.divideScalar(l)); m.scale.y = l; }
 function led(a, b, l, bak, ut) { ut.copy(a).add(b).multiplyScalar(.5); const d = a.distanceTo(b), o = Math.sqrt(Math.max(0, l * l - d * d / 4)); ut.z += o * bak; ut.y += o * .12; return ut; }
 class Figur {
-  constructor(draktnamn, skidfarg, belag = 'grafit') {
+  constructor(draktnamn, skidfarg, belag = 'grafit', tofs = false) {
     const d = REGLER.drakter[draktnamn], mat = varld.mat; this.g = new THREE.Group();
     const M = g => { const m = new THREE.Mesh(g, mat); this.g.add(m); return m; };
     const seg = (r1, r2, f) => { const g = farga(new THREE.CylinderGeometry(r1, r2, 1, 7), f); g.translate(0, -.5, 0); return g; };
@@ -346,6 +347,7 @@ class Figur {
     bal.push(lada(.2, .055, .06, 0x1a2430, 0, .875, .15));
     this.bal = M(slaIhop(bal));
     if (d.flagga) { const p = new THREE.Mesh(new THREE.PlaneGeometry(.25, .16), new THREE.MeshLambertMaterial({ map: flagga(d.flagga) })); p.rotation.y = Math.PI; p.position.set(0, .47, -.212); p.rotation.x = .05; this.bal.add(p); }
+    if (tofs) { const h = REGLER.harfarg, sn = flytta(farga(new THREE.SphereGeometry(.05, 7, 5), d.detalj), 0, 0, 0), t = farga(new THREE.CylinderGeometry(.052, .07, .17, 7), h), t2 = farga(new THREE.ConeGeometry(.07, .26, 7), h); t.translate(0, -.1, 0); t2.rotateX(Math.PI); t2.translate(0, -.31, 0); this.tofs = new THREE.Mesh(slaIhop([sn, t, t2]), mat); this.tofs.position.set(0, .84, -.13); this.tofs.scale.setScalar(1.35); this.bal.add(this.tofs); this.svang = Math.random() * 6; }
     const under = [lada(.066, .008, 1.7, REGLER.belag[belag].farg, 0, .002, .05)]; if (belag === 'rafflor') for (let i = 0; i < 7; i++) under.push(lada(.07, .012, .025, 0x7a6a55, 0, -.001, -.2 + i * .07)); if (belag === 'stighud') under.push(lada(.05, .014, .5, 0xe8d3a4, 0, 0, 0));
     const skida = slaIhop([...under, lada(.075, .03, 1.75, skidfarg, 0, .02, .05), (() => { const g = lada(.075, .025, .26, skidfarg); g.rotateX(-.5); g.translate(0, .075, 1.02); return g; })(), lada(.1, .12, .29, 0xf2f5f7, 0, .1, 0)]);
     const stav = farga(new THREE.CylinderGeometry(.014, .011, 1, 5), 0x2a3238); stav.translate(0, -.5, 0);
@@ -373,6 +375,7 @@ class Figur {
     }
     this.hoft.x += (hx - this.hoft.x) * k; this.hoft.y += (hy - this.hoft.y) * k; this.lut += (lut - this.lut) * k;
     const b = this.bal; b.position.copy(this.hoft); b.rotation.set(this.lut, 0, -this.hoft.x * .5);
+    if (this.tofs) { const fart = lage === 'pall' || lage === 'sta' || lage === 'jubel' ? 0 : 1; this.svang += dt * (fart ? 7 : 1.5); this.tofs.rotation.set((fart ? .55 : .22) + Math.sin(this.svang * 1.7) * .08 * fart, 0, Math.sin(this.svang) * (fart ? .32 : .05)); }
     for (const e of this.del) { const f = mal.f[e.sida], h = mal.h[e.sida];
       e.fot.x += (f[0] - e.fot.x) * k; e.fot.y += (f[1] - e.fot.y) * k; e.fot.z += (f[2] - e.fot.z) * k; e.vrid += (f[3] - e.vrid) * k; e.nav.x += (h[0] + this.hoft.x * .6 - e.nav.x) * k; e.nav.y += (h[1] - e.nav.y) * k; e.nav.z += (h[2] - e.nav.z) * k;
       const H = _h.set(e.sida * .095, 0, 0).add(this.hoft); led(H, e.fot, .455, 1, _k); mellan(e.lar, H, _k); mellan(e.vad, _k, e.fot);
@@ -400,7 +403,7 @@ function nyttLopp() {
   varld.yta.material = varld.ytmat[sparat.teknik]; sattLjus(sparat.ljus === 'kvall', fore === 'nysno');
   const falt = valjStartfalt(); sparat.senaste = falt.map(a => a.namn);
   const platser = [[0, 1], [0, 0], [0, 2], [0, 3], [-3.4, 0], [-3.4, 2], [-3.4, 3]];
-  const ny = (data, i) => { const [s, sp] = platser[i]; return { data, s, spar: sp, d: REGLER.bana.spar[sp], v: 0, sida: i % 2 ? 1 : -1, sedan: 0, takt: .6, mal: null, bytt: 0, stum: 0, huk: false, dagsform: slump(.965, 1.035), figur: new Figur(data.drakt, data.skidfarg, data.belag) }; };
+  const ny = (data, i) => { const [s, sp] = platser[i]; return { data, s, spar: sp, d: REGLER.bana.spar[sp], v: 0, sida: i % 2 ? 1 : -1, sedan: 0, takt: .6, mal: null, bytt: 0, stum: 0, huk: false, dagsform: slump(.965, 1.035), figur: new Figur(data.drakt, data.skidfarg, data.belag, data.tofs) }; };
   spelare = ny({ namn: 'Du', drakt: sparat.drakt, skidfarg: REGLER.material[sparat.material].farg, belag: sparat.belag }, 0);
   const mt = REGLER.material[sparat.material], be = REGLER.belag[sparat.belag], va = REGLER.valla[sparat.valla]; spelare.skida = { kraft: mt.kraft, ork: mt.ork, faste: be.faste, glid: be.glid * (va[fore] || 1), nedfor: va.nedfor || 1 };
   if (sparat.burkar[sparat.valla] > 0) { sparat.burkar[sparat.valla]--; spara(); }
