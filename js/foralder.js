@@ -1,7 +1,7 @@
 // Föräldrasidan: speltid, budget, enheter och godkännande för varje barn.
 let ftoken = ''; try { ftoken = sessionStorage.getItem('spelportal.foralder') || ''; } catch {}
 let fam = null, start = [], granskar = null; const oppna = new Set();
-const TEMA = { stuga: 'Röd stuga', raketbas: 'Raketbas', tradkoja: 'Trädkoja', fyr: 'Fyr' };
+const TEMA = { stuga: 'Röd stuga', raketbas: 'Raketbas', tradkoja: 'Trädkoja', fyr: 'Fyr', stadion: 'Fotbollsstadion' };
 const min = s => `${Math.round(s / 60)} min`, kr = n => n.toLocaleString('sv-SE', { maximumFractionDigits: 1 }) + ' kr';
 let nt; function notis(t) { const n = $('#fnotis'); n.textContent = t; n.hidden = false; clearTimeout(nt); nt = setTimeout(() => { n.hidden = true; }, 4500); }
 /** Frågar i en ruta. Ger false om man avbryter, annars true eller texten man skrev. */

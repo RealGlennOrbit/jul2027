@@ -2,6 +2,7 @@
 [data-tema=raketbas]{--natt:#1d1640;--dis:#5b3f8f;--mark:#c9bfe0;--marktext:#2a2050;--vagg:#4f6d8f;--panel:#436080;--knut:#e8eef6;--tak:#d8572a;--dorr:#2a2050;--ljus:#8ff0e0}
 [data-tema=tradkoja]{--natt:#17352c;--dis:#5f8f5a;--mark:#4d7a3f;--marktext:#fff;--vagg:#8a5a33;--panel:#7a4e2b;--knut:#e6cfa0;--tak:#2f5a2c;--dorr:#3c2a1a;--ljus:#ffe08a}
 [data-tema=fyr]{--natt:#143a5a;--dis:#7fb4cf;--mark:#e3d3a4;--marktext:#3b2f14;--vagg:#f4f1ea;--panel:#e6e1d6;--knut:#c23b32;--tak:#c23b32;--dorr:#1d4e79;--ljus:#ffd25e}
+[data-tema=stadion]{--natt:#0e1d38;--dis:#3a6f94;--mark:#2f8a3e;--marktext:#fff;--vagg:#24324c;--panel:#1c2840;--knut:#f7f9fb;--tak:#17233a;--dorr:#1f6b30;--ljus:#fff2b3}
 *{box-sizing:border-box}[hidden]{display:none!important}
 html{background:var(--natt)}
 body{margin:0;min-height:100dvh;color:var(--ink);font:17px/1.5 ui-rounded,"SF Pro Rounded","Trebuchet MS","Segoe UI",system-ui,sans-serif;background:linear-gradient(var(--natt),var(--dis) 75%) fixed}
@@ -34,6 +35,16 @@ h1,h2,h3{line-height:1.15;margin:0;text-wrap:balance}button,input,textarea,selec
 .fasad:has(.port[hidden]){padding-bottom:30px}
 .mark{background:var(--mark);color:var(--marktext);padding:20px 16px max(24px,env(safe-area-inset-bottom));text-align:center}.foraldraknapp{display:inline-block;padding:10px 16px;color:inherit;font-weight:700}
 .notis{width:min(700px,calc(100% - 28px));margin:0 auto 16px;padding:10px 14px;border-radius:10px;background:var(--papper)}
+/* Fotbollsstadion: strålkastare, läktare med publik, mål och gräsplan */
+[data-tema=stadion] .hus{position:relative;padding-top:104px}
+[data-tema=stadion] .hus::before,[data-tema=stadion] .hus::after{content:"";position:absolute;top:0;width:78px;height:150px;background:radial-gradient(circle,#fff 0 5px,#fff2b3 6px,transparent 7px) 0 0/19.5px 19px repeat-x,radial-gradient(circle,#fff 0 5px,#fff2b3 6px,transparent 7px) 0 19px/19.5px 19px repeat-x,linear-gradient(#33445f,#33445f) 0 0/100% 42px no-repeat,linear-gradient(#8a99ae,#8a99ae) 50% 42px/7px 100% no-repeat;filter:drop-shadow(0 0 16px #fff2b3aa)}
+[data-tema=stadion] .hus::before{left:16px}[data-tema=stadion] .hus::after{right:16px}
+[data-tema=stadion] .tak{position:relative;z-index:1;padding:34px 22px 18px;clip-path:polygon(7% 0,93% 0,100% 34%,100% 100%,0 100%,0 34%);border-bottom:8px solid var(--knut)}
+[data-tema=stadion] .fasad{position:relative;z-index:1;background:radial-gradient(circle,#e8b04a 0 4px,transparent 4.6px) 0 0/44px 36px,radial-gradient(circle,#d9534a 0 4px,transparent 4.6px) 11px 0/44px 36px,radial-gradient(circle,#f1f4f8 0 4px,transparent 4.6px) 22px 0/44px 36px,radial-gradient(circle,#5aa0d8 0 4px,transparent 4.6px) 33px 0/44px 36px,radial-gradient(circle,#f1f4f8 0 4px,transparent 4.6px) 5px 18px/44px 36px,radial-gradient(circle,#5aa0d8 0 4px,transparent 4.6px) 16px 18px/44px 36px,radial-gradient(circle,#e8b04a 0 4px,transparent 4.6px) 27px 18px/44px 36px,radial-gradient(circle,#7cc27a 0 4px,transparent 4.6px) 38px 18px/44px 36px,repeating-linear-gradient(var(--vagg) 0 15px,var(--panel) 15px 18px)}
+[data-tema=stadion] .port{border-width:9px;background:linear-gradient(#14301cbf,#14301cbf),repeating-linear-gradient(45deg,#fff 0 1.5px,transparent 1.5px 14px),repeating-linear-gradient(-45deg,#fff 0 1.5px,transparent 1.5px 14px),var(--dorr)}
+[data-tema=stadion] .mark{position:relative;min-height:132px;padding-top:38px;border-top:6px solid #fff;overflow:hidden;background:repeating-linear-gradient(90deg,#2f8a3e 0 64px,#277636 64px 128px)}
+[data-tema=stadion] .mark::before{content:"";position:absolute;left:50%;top:-6px;width:min(440px,84%);height:78px;translate:-50%;border:5px solid #fffc;border-top:0}
+[data-tema=stadion] .foraldraknapp{position:relative;margin-top:44px}
 /* Papper och listor */
 .papper{width:min(720px,calc(100% - 24px));margin:14px auto;padding:20px;border-radius:14px;background:var(--papper)}.papper.liten{max-width:440px;margin-top:12dvh}
 .papper h2{margin:26px 0 8px;font-size:1.25rem}label{font-weight:700}
