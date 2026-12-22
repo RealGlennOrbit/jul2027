@@ -73,3 +73,14 @@ h3{margin:14px 0 6px;font-size:17px}#bodrad{margin:0 0 4px;font-size:16px}#bod>.
 #ceremoni{position:fixed;inset:0;z-index:3;display:flex;flex-direction:column;justify-content:flex-end;gap:14px;align-items:center;cursor:pointer;color:#fff;text-align:center;padding:calc(62px + env(safe-area-inset-top)) 14px calc(18px + env(safe-area-inset-bottom))}#ceremoni p{margin:0;text-shadow:0 2px 6px rgba(0,20,40,.85)}#cernamn{font-size:clamp(26px,6.4vw,46px);font-weight:800;font-style:italic;line-height:1.05}#cersang{font-size:17px;font-weight:600;margin-top:5px!important}
 #hoppa{border:0;border-radius:10px;background:rgba(12,34,51,.82);color:#fff;font-weight:700;padding:12px 18px;min-height:46px}
 @media (max-height:480px){#ceremoni{padding-top:10px}}
+
+#visabygg,#resbygg{display:block;width:100%;min-height:48px;border:2px solid var(--gron);border-radius:10px;background:#e6f6ec;color:#17492c;font-weight:800;margin-bottom:9px}
+#bygg{user-select:text;-webkit-user-select:text}
+.prat{margin:0 0 8px;padding:9px 13px;border-radius:12px;line-height:1.4;max-width:88%;width:fit-content;white-space:pre-wrap;overflow-wrap:anywhere}.prat.claude{background:#e2f0fb;border-bottom-left-radius:3px}.prat.barn{background:var(--natt);color:#fff;margin-left:auto;border-bottom-right-radius:3px}.prat.jobbar{animation:blink .8s infinite alternate}
+#bankort canvas{display:block;width:100%;height:auto;border-radius:10px;border:2px solid #b8cddb}#bankort p{margin:7px 0 9px;font-size:15px}#bankort p b{font-size:18px}#bankort .stor{position:static;margin-bottom:12px}
+#banforslag{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px}#banforslag button{border:2px solid #b8cddb;border-radius:18px;background:#fff;padding:7px 13px;min-height:42px;font-size:14px;font-weight:600;text-align:left}
+#banform label{display:block;font-weight:700;font-size:14px;margin-bottom:5px}#banform textarea{display:block;width:100%;font:inherit;font-size:16px;border:2px solid #b8cddb;border-radius:10px;padding:9px 11px;resize:vertical;margin-bottom:8px;color:var(--natt);background:#fff}#banform .stor{position:static;background:var(--gron);color:#06210f}#banform .stor:disabled{opacity:.5}
+#banfinstilt{margin-top:9px}
+.banrad{display:flex;align-items:center;gap:7px;padding:6px 0;border-bottom:1px solid #d5e2eb;font-weight:700}.banrad span{flex:1;min-width:0;overflow-wrap:anywhere}.banrad button{border:2px solid #b8cddb;border-radius:8px;background:#fff;min-height:44px;padding:0 11px;font-size:14px;font-weight:700}
+#laddar{position:fixed;inset:0;z-index:9;display:grid;place-items:center;background:var(--natt);color:#fff;font-size:26px;font-weight:800;font-style:italic}
+@media (prefers-reduced-motion:reduce){.prat.jobbar{animation:none}}

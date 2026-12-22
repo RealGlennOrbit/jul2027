@@ -15,8 +15,9 @@ Barnens spelportal. Sidorna här är öppna för alla: skriv aldrig barnens namn
 1. Lägg spelet i `spel/<id>/index.html`. Id får innehålla a–z, siffror och bindestreck.
 2. Lägg till en rad i `spel/spel.json` med `id`, `titel` och `emoji`. `bild` är en kvadratisk bild i spelets mapp och kan utelämnas.
 3. Sätt `byggom` till `true` om barnen får bygga om spelet. Filen får då vara högst 150 kB.
-4. Välj på föräldrasidan vilket barn som ska se spelet.
+4. Sätt `banbygge` till `true` om spelet får chatta med Banbyggaren. Det kräver filen `banor.php` bredvid `api.php` på webbhotellet.
+5. Välj på föräldrasidan vilket barn som ska se spelet.
 
-`slaihop` styr hur framsteg från två enheter läggs ihop, fält för fält: `skillnad`, `lagst`, `hogst`, `union` eller `eller`. Fält som saknas följer regeln att det senast ändrade gäller.
+`slaihop` styr hur framsteg från två enheter läggs ihop, fält för fält: `skillnad`, `lagst`, `hogst`, `union`, `eller` eller `pernyckel` (varje post för sig, och borttaget förblir borttaget). Fält som saknas följer regeln att det senast ändrade gäller.
 
-Spelen körs i en låst ruta utan nät. De sparar med `window.portal?.spara({...})` och läser `window.portal?.data`.
+Spelen körs i en låst ruta utan nät. De sparar med `window.portal?.spara({...})` och läser `window.portal?.data`. Rutan tillåter inte formulär (`<form>`): använd knappar och Enter.

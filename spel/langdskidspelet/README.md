@@ -28,9 +28,20 @@ Utan portal fungerar spelet, men inget sparas när sidan stängs. `data` innehå
 | `spenderat` | använda medaljpoäng | lägg till skillnaden sedan senaste synk |
 | `burkar` | lopp kvar per valla | senast sparad gäller |
 | `hemlig` | om den hemliga burken är öppnad | sant om någon är sant |
-| `drakt`, `land`, `material`, `belag`, `valla`, `teknik`, `ljus`, `ljud` | val | senast sparad gäller |
+| `banor` | egna banor, högst åtta | varje bana för sig |
+| `banrekord` | bästa tid per egen bana och teknik | behåll den lägsta |
+| `drakt`, `land`, `material`, `belag`, `valla`, `teknik`, `ljus`, `ljud`, `bana` | val | senast sparad gäller |
 
 Lås svårigheten genom att sätta `REGLER.svarighet.lastNiva` till ett tal mellan 0 och 10.
+
+## Egna banor
+
+Efter första loppet kan spelaren bygga banor. Koden ligger i `src/banor.js`.
+En bana är bara data: `titel`, `delar` med `langd`, `svang` och `hojd`, skyltar, före, ljus och färger. Aldrig kod.
+`tvattaBana` kontrollerar allt och `rakna` ser till att spåret inte korsar sig självt eller blir för brant.
+
+Med `window.portal.byggBana(text, bana)` kan spelaren chatta fram banor. Den ger ett Promise med `{ svar, bana }`.
+Saknas funktionen går det ändå att slumpa banor.
 
 ## Nationalsånger
 

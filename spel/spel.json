@@ -4,6 +4,7 @@
     "titel": "Längdskidspelet",
     "text": "Åk skidlopp i Falun och vinn medaljer.",
     "emoji": "⛷️",
+    "banbygge": true,
     "bild": "bild.jpg",
     "byggom": false,
     "slaihop": {
@@ -13,7 +14,9 @@
       "segrar": "skillnad",
       "spenderat": "skillnad",
       "ager": "union",
-      "hemlig": "eller"
+      "hemlig": "eller",
+      "banor": "pernyckel",
+      "banrekord": "lagst"
     }
   },
   {

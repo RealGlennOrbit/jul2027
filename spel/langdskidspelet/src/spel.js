@@ -12,6 +12,7 @@ const REGLER = {
     spar: [-3.6,-1.2,1.2,3.6],
     vatska: { fran: 548, till: 632, mugg: 592, sidospar: 6.8, ork: 28 },
     coach: { fran: 640, till: 742 },
+    toppar: [438, 743],
     antalMedaljer: { brons: 9, silver: 5, guld: 3 },
     skyltar: ['SKID-VM 2027','FALUN','SKID-VM 2027','LUGNET'],
     publik: { stadion: 230, backar: 170, langsSparet: 200 }
@@ -105,7 +106,7 @@ const ordningstal = n => ['etta', 'tvåa', 'trea', 'fyra', 'femma', 'sexa', 'sju
 const tidtext = t => { const d = Math.round(t * 10); return Math.floor(d / 600) + ':' + String(Math.floor(d / 10) % 60).padStart(2, '0') + ',' + d % 10; };
 
 /* ---------- Sparning (via portalen, annars bara i minnet) ---------- */
-const STANDARD = { v: 1, basta: {}, medaljer: { guld: 0, silver: 0, brons: 0 }, lopp: 0, segrar: 0, niva: REGLER.svarighet.start, forluster: 0, drakt: 'norge', land: 'norge', material: 'tra', belag: 'rafflor', valla: 'ingen', ager: ['tra', 'rafflor'], burkar: {}, spenderat: 0, hemlig: false, teknik: 'klassiskt', ljus: 'dag', ljud: true, senaste: [] };
+const STANDARD = { v: 1, basta: {}, medaljer: { guld: 0, silver: 0, brons: 0 }, lopp: 0, segrar: 0, niva: REGLER.svarighet.start, forluster: 0, drakt: 'norge', land: 'norge', material: 'tra', belag: 'rafflor', valla: 'ingen', ager: ['tra', 'rafflor'], burkar: {}, spenderat: 0, hemlig: false, banor: {}, banrekord: {}, bana: 'falun', teknik: 'klassiskt', ljus: 'dag', ljud: true, senaste: [] };
 let sparat = JSON.parse(JSON.stringify(STANDARD)), harLast = false;
 function lasSparat() {
   let d = null; try { d = window.portal && window.portal.data; } catch (e) {}
@@ -113,6 +114,8 @@ function lasSparat() {
   harLast = true;
   sparat = Object.assign({}, sparat, d, { basta: Object.assign({}, d.basta), medaljer: Object.assign({ guld: 0, silver: 0, brons: 0 }, d.medaljer) });
   if (!REGLER.drakter[sparat.drakt] || REGLER.drakter[sparat.drakt].dold) sparat.drakt = 'norge';
+  for (const k of ['banor', 'banrekord']) if (!sparat[k] || typeof sparat[k] !== 'object' || Array.isArray(sparat[k])) sparat[k] = {};
+  if (!sparat.banor[sparat.bana]) sparat.bana = 'falun';
   if (!Array.isArray(sparat.ager)) sparat.ager = []; for (const g of ['tra', 'rafflor']) if (!sparat.ager.includes(g)) sparat.ager.push(g);
   if (!REGLER.material[sparat.material] || !sparat.ager.includes(sparat.material)) sparat.material = 'tra';
   if (!REGLER.belag[sparat.belag] || !sparat.ager.includes(sparat.belag)) sparat.belag = 'rafflor';
@@ -129,10 +132,11 @@ function kodsumma(t) { let h = 2166136261; for (const c of t.trim().toUpperCase(
 const antalMedaljer = () => sparat.medaljer.guld + sparat.medaljer.silver + sparat.medaljer.brons;
 
 /* ---------- Banan ---------- */
-const LANGD = REGLER.bana.langd, V3 = THREE.Vector3;
+const V3 = THREE.Vector3, FALUN = Object.assign(REGLER.bana, { id: 'falun', titel: 'Lugnet i Falun' });
+let LANGD = REGLER.bana.langd;
 const STEG = 2, FORE = 60, EFTER = 90;
-const bana = (() => {
-  let p = REGLER.bana.punkter.map(([x, y]) => new V3(x, 0, y * 1.35));
+const raknaBana = () => {
+  let p = REGLER.bana.punkter.map(([x, y]) => new V3(x, 0, REGLER.bana.egen ? y : y * 1.35));
   let c = new THREE.CatmullRomCurve3(p, false, 'centripetal'); c.arcLengthDivisions = 3000;
   const k = LANGD / c.getLength(); p.forEach(v => v.multiplyScalar(k));
   c = new THREE.CatmullRomCurve3(p, false, 'centripetal'); c.arcLengthDivisions = 3000;
@@ -147,9 +151,10 @@ const bana = (() => {
   // Runda av profilens hörn
   for (let n = 0; n < 12; n++) { const h = ut.map(v => v.y); for (let i = 1; i < ut.length - 1; i++) ut[i].y = (h[i - 1] + h[i] * 2 + h[i + 1]) / 4; }
   return ut;
-})();
+};
 function rahojd(s) { const p = REGLER.bana.profil; for (let i = 1; i < p.length; i++) if (s <= p[i][0]) return bland(p[i - 1][1], p[i][1], (s - p[i - 1][0]) / (p[i][0] - p[i - 1][0])); return p[p.length - 1][1]; }
-const NB = bana.length;
+let bana = raknaBana(), NB = bana.length;
+const hojdspann = () => { if (hojdspann.b !== bana) { const h = bana.map(v => v.y); hojdspann.b = bana; hojdspann.v = [Math.min(...h), Math.max(24, Math.max(...h) - Math.min(...h))]; } return hojdspann.v; };
 function banIndex(s) { return klam((s + FORE) / STEG, 0, NB - 1.001); }
 function hojd(s) { const f = banIndex(s), i = f | 0; return bland(bana[i].y, bana[i + 1].y, f - i); }
 const lutning = s => (hojd(s + 5) - hojd(s - 5)) / 10;
@@ -173,13 +178,14 @@ const sidobredd = s => { const v = REGLER.bana.vatska; return 3.4 * Math.min(mju
 let markhojd;
 
 function byggVarld() {
-  const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
+  const B = REGLER.bana, egen = !!B.egen, tema = B.varld || { trad: 'gran', snofarg: '#ffffff', tathet: 1 };
+  const mat = new THREE.MeshLambertMaterial({ vertexColors: true }), snomat = new THREE.MeshLambertMaterial({ vertexColors: true, color: tema.snofarg });
   varld.mat = mat;
   /* Terräng */
   const glest = []; for (let i = 0; i < NB; i += 3) glest.push(bana[i]);
   let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
   bana.forEach(v => { x0 = Math.min(x0, v.x); x1 = Math.max(x1, v.x); z0 = Math.min(z0, v.z); z1 = Math.max(z1, v.z); });
-  const MARG = 190, cell = 5.5, nx = Math.ceil((x1 - x0 + 2 * MARG) / cell), nz = Math.ceil((z1 - z0 + 2 * MARG) / cell);
+  const MARG = 190, cell = Math.max(5.5, Math.sqrt((x1 - x0 + 380) * (z1 - z0 + 380) / 32000)), nx = Math.ceil((x1 - x0 + 2 * MARG) / cell), nz = Math.ceil((z1 - z0 + 2 * MARG) / cell);
   const bx = x0 - MARG, bz = z0 - MARG, hh = new Float32Array((nx + 1) * (nz + 1));
   const brus = (x, z) => Math.sin(x * .031 + 1.3) * Math.cos(z * .027) * 2.6 + Math.sin(x * .083 + z * .061) * 1.1 + Math.cos(z * .11 - x * .05) * .7;
   for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) {
@@ -193,7 +199,7 @@ function byggVarld() {
     for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) { pos.push(bx + i * cell, hh[j * (nx + 1) + i], bz + j * cell); c.copy(a).lerp(b, f() * .55); fg.push(c.r, c.g, c.b); }
     for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const p = j * (nx + 1) + i, q = p + nx + 1; ix.push(p, q, p + 1, p + 1, q, q + 1); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(fg, 3)); g.setIndex(ix); g.computeVertexNormals();
-    scen.add(new THREE.Mesh(g, mat)); }
+    scen.add(new THREE.Mesh(g, snomat)); }
 
   /* Spåret */
   const kors = (cols, uvw) => { const pos = [], uv = [], fg = [], ix = [], n = cols(0).length, p = new V3();
@@ -210,25 +216,23 @@ function byggVarld() {
       if (tek === 'klassiskt') [-.17, .17].forEach(o => { c.fillStyle = 'rgba(80,125,160,.75)'; c.fillRect(x + o * m - 3, 0, 6, h); c.fillStyle = 'rgba(255,255,255,.8)'; c.fillRect(x + o * m + 3, 0, 2, h); });
       else { c.strokeStyle = 'rgba(95,140,172,.26)'; c.lineWidth = 3; [0, 128].forEach(y => { c.beginPath(); c.moveTo(x + 4, y + 66); c.lineTo(x + 32, y + 4); c.moveTo(x - 4, y + 124); c.lineTo(x - 32, y + 62); c.stroke(); }); } });
   }); t.wrapT = THREE.RepeatWrapping; return t; };
-  varld.ytmat = { skate: new THREE.MeshLambertMaterial({ map: spartex('skate') }), klassiskt: new THREE.MeshLambertMaterial({ map: spartex('klassiskt') }) };
+  varld.ytmat = { skate: new THREE.MeshLambertMaterial({ map: spartex('skate'), color: tema.snofarg }), klassiskt: new THREE.MeshLambertMaterial({ map: spartex('klassiskt'), color: tema.snofarg }) };
   varld.yta = new THREE.Mesh(yta, varld.ytmat.klassiskt); scen.add(varld.yta);
-  scen.add(new THREE.Mesh(kors(s => { const e = sidobredd(s); return [[5.4, 0, 0xd4e3ee], [5.5 + e, 0, 0xd4e3ee], [6.4 + e, .34, 0xffffff], [7.6 + e, .26, 0xf5fafd], [10.5 + e, -1.3, 0xe3eef5]]; }), mat));
-  scen.add(new THREE.Mesh(kors(() => [[-10.5, -1.3, 0xe3eef5], [-7.6, .26, 0xf5fafd], [-6.4, .34, 0xffffff], [-5.4, 0, 0xd4e3ee]]), mat));
+  scen.add(new THREE.Mesh(kors(s => { const e = sidobredd(s); return [[5.4, 0, 0xd4e3ee], [5.5 + e, 0, 0xd4e3ee], [6.4 + e, .34, 0xffffff], [7.6 + e, .26, 0xf5fafd], [10.5 + e, -1.3, 0xe3eef5]]; }), snomat));
+  scen.add(new THREE.Mesh(kors(() => [[-10.5, -1.3, 0xe3eef5], [-7.6, .26, 0xf5fafd], [-6.4, .34, 0xffffff], [-5.4, 0, 0xd4e3ee]]), snomat));
 
   /* Avstånd till banan för placering */
   const avstand = (x, z) => { let m = 1e9; for (const v of glest) { const d = (v.x - x) ** 2 + (v.z - z) ** 2; if (d < m) m = d; } return Math.sqrt(m); };
-  const arStadion = s => s < 95 || s > 1215 || (s > 985 && s < 1060);
-  const inne = (x, z) => { const p = punkt(1330, 0, new V3()), q = punkt(30, 0, new V3()); return Math.hypot(x - (p.x + q.x) / 2, z - (p.z + q.z) / 2) < 62; };
+  const arStadion = s => s < 95 || s > LANGD - 193 || (!egen && s > 985 && s < 1060);
+  const inne = (x, z) => { if (egen) return false; const p = punkt(1330, 0, new V3()), q = punkt(30, 0, new V3()); return Math.hypot(x - (p.x + q.x) / 2, z - (p.z + q.z) / 2) < 62; };
 
   /* Skog: instansierade granar i block så att osynliga block hoppas över */
-  const gran = slaIhop([ror(.16, .24, 1.6, 0x5b4636, 0, .8, 0, 5),
-    kon(1.9, 2.9, 0x21513f, 0, 2.6, 0), kon(1.5, 2.5, 0x285f49, 0, 4.2, 0), kon(1.02, 2.2, 0x2f6d54, 0, 5.8, 0),
-    kon(1.45, 1.15, 0xeef6fb, 0, 3.55, 0), kon(1.1, 1.05, 0xf4fafd, 0, 5.03, 0), kon(.68, 1.35, 0xffffff, 0, 6.3, 0)]);
+  const gran = tradgeometri(tema.trad, tema.tradfarg);
   gran.computeVertexNormals();
   const f = froslump(2027), block = new Map(), tr = [];
   const lagg = (x, z, sk) => { const k = Math.floor(x / 70) + ',' + Math.floor(z / 70); if (!block.has(k)) block.set(k, []); block.get(k).push([x, z, sk]); };
   const pp = new V3();
-  for (let n = 0; n < 2600; n++) { const s = f() * (LANGD + 60) - 30, sida = f() < .5 ? -1 : 1, d = sida * (11.5 + Math.pow(f(), 1.7) * 62); punkt(s, d, pp);
+  for (let n = 0, N = Math.round(2600 * (egen ? Math.min(1.4, LANGD / 1408) * tema.tathet : 1)); n < N; n++) { const s = f() * (LANGD + 60) - 30, sida = f() < .5 ? -1 : 1, d = sida * (11.5 + Math.pow(f(), 1.7) * 62); punkt(s, d, pp);
     const av = avstand(pp.x, pp.z), krav = arStadion(s) ? 26 : 11 + (sida > 0 ? sidobredd(s) : 0); if (av < krav || inne(pp.x, pp.z)) continue; lagg(pp.x, pp.z, .75 + f() * .85); }
   const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), S = new V3();
   varld.skog = [];
@@ -240,15 +244,15 @@ function byggVarld() {
   const flaggor = [0x1565ad, 0xc8202f, 0xffffff];
   const plats = [], P = REGLER.bana.publik;
   const stall = (s0, s1, n, langt) => { for (let i = 0; i < n; i++) { const s = bland(s0, s1, f()), sida = f() < .5 ? -1 : 1, e = sida > 0 ? sidobredd(s) : 0, d = sida * (8.1 + e + Math.floor(f() * (langt ? 3 : 1.6)) * .95 + f() * .3); plats.push([s, d]); } };
-  stall(-12, 62, P.stadion * .3, true); stall(1235, LANGD + 14, P.stadion * .7, true);
-  stall(385, 462, P.backar * .5, true); stall(690, 768, P.backar * .5, true);
-  for (let i = 0; i < P.langsSparet;) { const c = 70 + f() * 1150, n = 2 + (f() * 6 | 0); stall(c, c + 5, n, false); i += n; }
+  stall(-12, 62, P.stadion * .3, true); stall(LANGD - (egen ? 100 : 173), LANGD + 14, P.stadion * .7, true);
+  B.toppar.forEach(t => stall(t - 53, t + 25, P.backar / B.toppar.length, true));
+  for (let i = 0; i < P.langsSparet;) { const c = 70 + f() * (LANGD - 258), n = 2 + (f() * 6 | 0); stall(c, c + 5, n, false); i += n; }
   varld.publik = [];
   const grupper = Array.from({ length: 12 }, () => []);
   plats.forEach(([s, d]) => { punkt(s, d, pp); if (avstand(pp.x, pp.z) < 7.4) return; grupper[f() * 12 | 0].push([pp.x, pp.z, s, d]); });
   // Delas upp längs banan så att bara den publik som syns ritas
   grupper.forEach((g, gi) => { const geo = manniska(jackor[gi % jackor.length], hud[gi % hud.length], jackor[(gi * 4 + 2) % jackor.length]);
-    for (let del = 0; del < 5; del++) { const l = g.filter(v => Math.min(4, Math.max(0, v[2]) / 290 | 0) === del); if (!l.length) continue;
+    for (let del = 0; del < 5; del++) { const l = g.filter(v => Math.min(4, Math.max(0, v[2]) / (LANGD / 5 + 8) | 0) === del); if (!l.length) continue;
       const m = new THREE.InstancedMesh(geo, mat, l.length); m.userData.folk = l.map(([x, z, s, d]) => { riktning(s, _a); const t = Math.atan2(d > 0 ? _a.z : -_a.z, d > 0 ? -_a.x : _a.x); return { x, z, y: Math.max(markhojd(x, z), hojd(s) - .15), v: t, k: .72 + f() * .4, fas: f() * 6.3, s }; });
       scen.add(m); varld.publik.push(m); } });
   uppdateraPublik(0, true);
@@ -268,10 +272,10 @@ function byggVarld() {
     const v = new THREE.Mesh(skyltgeo, m); punkt(s, d, v.position); v.position.y += .72; riktning(s, _a); v.rotation.y = Math.atan2(_a.x, _a.z) + (d > 0 ? Math.PI / 2 : -Math.PI / 2); scen.add(v); };
   varld.skyltmat = skyltmat;
   let si = 0; for (let s = 6; s < 62; s += 5.6) { satt(s, -7, si); satt(s, 7, si + 2); si++; }
-  for (let s = 1256; s < 1402; s += 5.6) { satt(s, -7, si); satt(s, 7, si + 2); si++; }
-  [118, 300, 392, 404, 520, 700, 712, 800, 900, 1010, 1064, 1175].forEach((s, i) => { satt(s, i % 2 ? 7 : -7, i); if (i % 3 === 0) satt(s + 8, i % 2 ? -7 : 7, i + 1); });
+  for (let s = LANGD - (egen ? 100 : 152); s < LANGD - 6; s += 5.6) { satt(s, -7, si); satt(s, 7, si + 2); si++; }
+  (egen ? Array.from({ length: Math.floor((LANGD - 300) / 85) }, (_, i) => 118 + i * 85).filter(s => s < B.vatska.fran - 34 || s > B.vatska.till + 26) : [118, 300, 392, 404, 520, 700, 712, 800, 900, 1010, 1064, 1175]).forEach((s, i) => { satt(s, i % 2 ? 7 : -7, i); if (i % 3 === 0) satt(s + 8, i % 2 ? -7 : 7, i + 1); });
   const portal = (s, text, farg) => { const g = new THREE.Group(); g.add(new THREE.Mesh(slaIhop([lada(.7, 6.2, .7, farg, -6.6, 3.1, 0), lada(.7, 6.2, .7, farg, 6.6, 3.1, 0), lada(13.9, 2.5, .8, farg, 0, 6.4, 0)]), mat));
-    const t = ritduk(1024, 184, (c, b, h) => { c.fillStyle = '#' + C(farg).getHexString(); c.fillRect(0, 0, b, h); c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = 'italic 800 104px "Avenir Next","Segoe UI",Roboto,sans-serif'; c.fillText('SKID-VM 2027', b / 2, 64, b - 60); c.font = '800 54px "Avenir Next","Segoe UI",Roboto,sans-serif'; c.fillStyle = '#ffd98a'; c.fillText(text + '  ·  FALUN', b / 2, 146); });
+    const t = ritduk(1024, 184, (c, b, h) => { c.fillStyle = '#' + C(farg).getHexString(); c.fillRect(0, 0, b, h); c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = 'italic 800 104px "Avenir Next","Segoe UI",Roboto,sans-serif'; c.fillText(egen ? B.titel.toUpperCase() : 'SKID-VM 2027', b / 2, 64, b - 60); c.font = '800 54px "Avenir Next","Segoe UI",Roboto,sans-serif'; c.fillStyle = '#ffd98a'; c.fillText(egen ? text : text + '  ·  FALUN', b / 2, 146); });
     const m = new THREE.MeshLambertMaterial({ map: t, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: .25 }); [1, -1].forEach(k => { const p = new THREE.Mesh(new THREE.PlaneGeometry(13.6, 2.4), m); p.position.set(0, 6.4, k * .42); if (k < 0) p.rotation.y = Math.PI; g.add(p); });
     punkt(s, 0, g.position); riktning(s, _a); g.rotation.y = Math.atan2(_a.x, _a.z); scen.add(g); };
   portal(3, 'START', 0x123f73); portal(LANGD, 'MÅL', 0xb82330);
@@ -287,7 +291,7 @@ function byggVarld() {
     const mu = new THREE.Mesh(slaIhop([ror(.24, .17, .55, 0xffb545, 0, 0, 0, 10), ror(.25, .25, .08, 0xffffff, 0, .28, 0, 10)]), mat); punkt(v.mugg, v.sidospar, mu.position); mu.position.y += 1.1; varld.mugg = mu; scen.add(mu); }
 
   /* Hoppbackarna på Lugnet som landmärke */
-  { const l = [], hopp = (x, z, h) => { const y = markhojd(x, z); l.push(lada(4, h, 4, 0xaebcc6, x, y + h / 2, z), lada(7, 4, 7, 0x7e909d, x, y + h, z)); const lp = h * 1.5, fall = h * .8, r = lada(4.4, 1, Math.hypot(lp, fall), 0xe6edf2); r.rotateX(Math.atan2(fall, lp)); r.translate(x, y + h - 2 - fall / 2, z + lp / 2); l.push(r); for (let i = 1; i < 4; i++) { const zz = z + lp * i / 4, t = y + h - 2 - fall * i / 4, m = markhojd(x, zz); if (t > m) l.push(lada(1.2, t - m, 1.2, 0x8fa0ad, x, (t + m) / 2, zz)); } };
+  if (!egen) { const l = [], hopp = (x, z, h) => { const y = markhojd(x, z); l.push(lada(4, h, 4, 0xaebcc6, x, y + h / 2, z), lada(7, 4, 7, 0x7e909d, x, y + h, z)); const lp = h * 1.5, fall = h * .8, r = lada(4.4, 1, Math.hypot(lp, fall), 0xe6edf2); r.rotateX(Math.atan2(fall, lp)); r.translate(x, y + h - 2 - fall / 2, z + lp / 2); l.push(r); for (let i = 1; i < 4; i++) { const zz = z + lp * i / 4, t = y + h - 2 - fall * i / 4, m = markhojd(x, zz); if (t > m) l.push(lada(1.2, t - m, 1.2, 0x8fa0ad, x, (t + m) / 2, zz)); } };
     hopp(x1 + 95, z0 + 40, 52); hopp(x1 + 72, z0 + 78, 36); const m = new THREE.Mesh(slaIhop(l), mat); scen.add(m); varld.hopp = m; }
 
   /* Elljusspår */
@@ -315,19 +319,44 @@ function byggVarld() {
   Object.entries(mfarg).forEach(([k, c]) => { const a = farga(new THREE.CylinderGeometry(.42, .42, .1, 20), c); a.rotateX(Math.PI / 2); const r = farga(new THREE.TorusGeometry(.42, .065, 6, 20), 0xffffff); const b1 = lada(.15, .7, .04, 0x1f6fb8), b2 = lada(.15, .7, .04, 0xffcd1f); b1.rotateZ(.35); b1.translate(-.14, .72, 0); b2.rotateZ(-.35); b2.translate(.14, .72, 0); varld.mynt[k] = slaIhop([a, r, b1, b2]); });
   varld.myntmat = new THREE.MeshLambertMaterial({ vertexColors: true, emissive: 0x554422 });
 }
+/** Träd i olika former. De bruna och vita delarna är lika, resten får banans färg. */
+function tradgeometri(typ, farg) {
+  const c = C(farg || '#285f49'), F = k => c.clone().multiplyScalar(k).getHex(), klot = (r, f, x, y, z, sy = 1) => { const g = new THREE.SphereGeometry(r, 8, 6); g.scale(1, sy, 1); return flytta(farga(g, f), x, y, z); }, stam = 0x5b4636, sno = 0xf4fafd;
+  if (typ === 'lovtrad') return slaIhop([ror(.14, .24, 3, 0x8a7a68, 0, 1.5, 0, 5), klot(1.6, F(1), 0, 4.2, 0), klot(1.1, F(1.15), .9, 3.5, .3), klot(1.1, F(.85), -.8, 3.6, -.4), klot(1.05, sno, 0, 5.15, 0, .55)]);
+  if (typ === 'palm') { const l = [ror(.13, .24, 4.6, 0x9a7a52, 0, 2.3, 0, 6)]; for (let i = 0; i < 7; i++) { const g = farga(new THREE.ConeGeometry(.34, 2.5, 4), F(i % 2 ? 1 : 1.2)); g.scale(1, 1, .3); g.rotateZ(-1.95); g.translate(1.15, 4.3, 0); g.rotateY(i * .9); l.push(g); } l.push(klot(.2, 0x7a5232, .18, 4.4, .1), klot(.2, 0x7a5232, -.15, 4.35, -.12)); return slaIhop(l); }
+  if (typ === 'kristall') { const k = (r, h, x, z, lx, lz, f) => { const g = farga(new THREE.CylinderGeometry(0, r, h, 5), f); g.translate(0, h / 2, 0); g.rotateX(lx); g.rotateZ(lz); g.translate(x, 0, z); return g; }; return slaIhop([k(.8, 5.6, 0, 0, 0, 0, F(1)), k(.55, 3.6, .5, .2, .1, -.35, F(1.25)), k(.5, 3, -.5, .1, -.1, .4, F(.8)), k(.42, 2.4, 0, -.5, -.45, 0, F(1.1))]); }
+  if (typ === 'klubba') return slaIhop([ror(.11, .11, 3.6, 0xffffff, 0, 1.8, 0, 6), (() => { const g = farga(new THREE.CylinderGeometry(1.35, 1.35, .45, 16), F(1)); g.rotateX(Math.PI / 2); g.translate(0, 4.5, 0); return g; })(), (() => { const g = farga(new THREE.TorusGeometry(.85, .14, 5, 18), 0xffffff); g.translate(0, 4.5, .2); return g; })(), (() => { const g = farga(new THREE.TorusGeometry(.85, .14, 5, 18), 0xffffff); g.translate(0, 4.5, -.2); return g; })()]);
+  if (typ === 'svamp') return slaIhop([ror(.36, .5, 2.6, 0xf3e6d2, 0, 1.3, 0, 8), (() => { const g = farga(new THREE.SphereGeometry(1.7, 10, 6, 0, 6.283, 0, 1.57), F(1)); g.scale(1, .85, 1); g.translate(0, 2.4, 0); return g; })(), klot(.26, 0xffffff, .9, 3.35, .6), klot(.3, 0xffffff, -.7, 3.45, .7), klot(.26, 0xffffff, .1, 3.8, -.3), klot(.26, 0xffffff, -.6, 3.3, -1)]);
+  if (typ === 'kaktus') return slaIhop([ror(.4, .46, 4, F(1), 0, 2, 0, 8), klot(.4, F(1), 0, 4, 0), ror(.22, .22, 1, F(.9), .75, 2.5, 0, 6), ror(.22, .22, 1.1, F(.9), -.75, 2.1, 0, 6), lada(.8, .3, .3, F(.9), .4, 2.05, 0), lada(.8, .3, .3, F(.9), -.4, 1.65, 0), klot(.3, sno, 0, 4.3, 0, .5)]);
+  return slaIhop([ror(.16, .24, 1.6, stam, 0, .8, 0, 5), kon(1.9, 2.9, farg ? F(.85) : 0x21513f, 0, 2.6, 0), kon(1.5, 2.5, farg ? F(1) : 0x285f49, 0, 4.2, 0), kon(1.02, 2.2, farg ? F(1.15) : 0x2f6d54, 0, 5.8, 0), kon(1.45, 1.15, 0xeef6fb, 0, 3.55, 0), kon(1.1, 1.05, 0xf4fafd, 0, 5.03, 0), kon(.68, 1.35, 0xffffff, 0, 6.3, 0)]);
+}
+/** Byter bana: river den gamla världen och bygger en ny. */
+function laddaBana(ny) {
+  akare.forEach(a => a.figur && a.figur.bort()); if (coach) coach.bort(); akare = []; coach = spelare = lopp = null; $('namnlager').textContent = ''; namnrutor = [];
+  scen.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) { for (const k of ['map', 'emissiveMap']) if (o.material[k] && !Object.values(flaggtex).includes(o.material[k])) o.material[k].dispose(); o.material.dispose(); } if (o.isInstancedMesh) o.dispose(); });
+  scen.clear(); scen.add(him, sol, sol.target); lamper = []; varld = {}; puff = null; REGLER.bana = ny; LANGD = ny.langd; bana = raknaBana(); NB = bana.length; byggVarld();
+  if (kvalitet < 1) varld.skog.forEach(m => m.count = Math.ceil(m.userData.fullt * bland(.45, 1, kvalitet)));
+}
+const slumpaFore = () => REGLER.bana.fore || (Math.random() < .5 ? 'hart' : 'nysno');
+/** Väljer bana i menyn. Id 'falun' är den vanliga. */
+async function valjBana(id) {
+  const ny = id !== 'falun' && sparat.banor?.[id] ? byggBana(sparat.banor[id], id) : null; sparat.bana = ny ? id : 'falun'; if (REGLER.bana.id === sparat.bana) return;
+  $('laddar').hidden = false; await new Promise(k => setTimeout(k, 40)); try { laddaBana(ny || FALUN); } catch (e) { sparat.bana = 'falun'; laddaBana(FALUN); } $('laddar').hidden = true;
+  if (ny && ny.ljus) sparat.ljus = ny.ljus; fore = slumpaFore(); sattLjus(sparat.ljus === 'kvall', fore === 'nysno'); if (lage === 'meny') kamera(0, true);
+}
 function uppdateraPublik(t, allt) {
   const M = uppdateraPublik.M ||= new THREE.Matrix4(), Q = uppdateraPublik.Q ||= new THREE.Quaternion(), S = new V3(), P = new V3(), Y = uppdateraPublik.Y ||= new V3(0, 1, 0), sp = spelare ? spelare.s : 0;
   for (const m of varld.publik) { const l = m.userData.folk; if (!allt && !l.some(o => Math.abs(o.s - sp) < 70)) continue;
     l.forEach((o, i) => { const nara = Math.abs(o.s - sp) < 60, h = nara ? Math.abs(Math.sin(t * 6 + o.fas)) * .26 : 0; Q.setFromAxisAngle(Y, o.v); M.compose(P.set(o.x, o.y + h, o.z), Q, S.setScalar(o.k)); m.setMatrixAt(i, M); }); m.instanceMatrix.needsUpdate = true; if (allt) m.computeBoundingSphere(); }
 }
 function sattLjus(natt, sno) {
-  morkt = natt; const hf = natt ? 0x101d33 : sno ? 0xc3d3df : 0xa9cde8;
-  scen.background = C(hf); scen.fog = new THREE.Fog(natt ? 0x101d33 : sno ? 0xc9d8e3 : 0xbfd9ea, natt ? 22 : 45, natt ? 125 : sno ? 165 : 250);
+  morkt = natt; const tf = REGLER.bana.varld ? C(REGLER.bana.varld.himmelfarg) : null, hf = tf ? natt ? tf.clone().multiplyScalar(.16) : tf : natt ? 0x101d33 : sno ? 0xc3d3df : 0xa9cde8;
+  scen.background = C(hf); scen.fog = new THREE.Fog(tf ? natt ? tf.clone().multiplyScalar(.16) : tf.clone().lerp(C(0xffffff), .3) : natt ? 0x101d33 : sno ? 0xc9d8e3 : 0xbfd9ea, natt ? 22 : 45, natt ? 125 : sno ? 165 : 250);
   him.color.set(natt ? 0x5f7fae : 0xe4f1ff); him.groundColor.set(natt ? 0x27364f : 0x9db7ca); him.intensity = natt ? 1.15 : sno ? 2.1 : 1.75;
   sol.color.set(natt ? 0x93b4ea : 0xffe9c9); sol.intensity = natt ? .5 : sno ? .8 : 2.1;
   varld.natt.forEach(m => m.visible = natt); varld.lampmat.color.set(natt ? 0xffe6b8 : 0x9aa7b0); varld.stjarnor.visible = natt && !sno; varld.mane.visible = natt && !sno;
   Object.values(varld.skyltmat).forEach(m => m.emissiveIntensity = natt ? .4 : .1);
-  varld.sno.geometry.setDrawRange(0, sno ? 900 : natt ? 90 : 0); varld.hopp.material.fog = true;
+  varld.sno.geometry.setDrawRange(0, sno ? 900 : natt ? 90 : 0); 
 }
 
 /* ---------- Åkarfigurer ---------- */
@@ -417,7 +446,7 @@ function nyttLopp() {
   coach = new Figur('coach', 0xffffff); coach.g.visible = false;
   // Medaljer: varannan plats byter spår så att man måste välja väg
   const mynt = [], typer = blanda(Object.entries(REGLER.bana.antalMedaljer).flatMap(([k, n]) => Array(n).fill(k))); let forra = 1;
-  typer.forEach((typ, i) => { const s = bland(105, 1370, (i + .5) / typer.length) + slump(-14, 14), v = REGLER.bana.vatska; let sp; do sp = Math.random() * 4 | 0; while (sp === forra); forra = sp; if (s > v.fran - 10 && s < v.till + 5) sp = Math.min(sp, 1);
+  typer.forEach((typ, i) => { const s = bland(105, LANGD - 38, (i + .5) / typer.length) + slump(-14, 14), v = REGLER.bana.vatska; let sp; do sp = Math.random() * 4 | 0; while (sp === forra); forra = sp; if (s > v.fran - 10 && s < v.till + 5) sp = Math.min(sp, 1);
     const mesh = new THREE.Mesh(varld.mynt[typ], varld.myntmat); punkt(s, REGLER.bana.spar[sp], mesh.position); mesh.position.y += .95; scen.add(mesh); mynt.push({ typ, s, sp, mesh, tagen: false }); });
   varld.mugg.visible = true; coachsyns = false;
   lopp = { t: -3.6, mynt, tagna: { guld: 0, silver: 0, brons: 0 }, teknik: sparat.teknik, fore, niva: nivan(), form: 1 + slump(-1, 1) * REGLER.svarighet.loppform, drack: false, tips: '', tipstid: 0, klar: false, efter: 0, sist: 9, visat: {} };
@@ -476,7 +505,7 @@ function steg(dt) {
       eff *= a.skida.kraft * bland(1, a.skida.faste, upp); luft *= a.skida.glid * (ned ? a.skida.nedfor : 1);
     } else {
       const D = a.data; a.huk = ned; if (a.sedan > a.takt) { a.sedan = 0; a.sida *= -1; }
-      eff = ned ? 0 : (REGLER.svarighet.lagst + L.niva * REGLER.svarighet.perNiva) * bland(D.platt, D.uppfor, upp) * a.dagsform * L.form * (kvar < 330 ? D.slut || 1 : 1) * (a.s < 260 ? D.start || 1 : 1) * (a.s > 625 && a.s < 750 ? D.backe2 || 1 : 1) * (L.teknik === 'klassiskt' ? D.klassiskt || 1 : 1);
+      eff = ned ? 0 : (REGLER.svarighet.lagst + L.niva * REGLER.svarighet.perNiva) * bland(D.platt, D.uppfor, upp) * a.dagsform * L.form * (kvar < 330 ? D.slut || 1 : 1) * (a.s < 260 ? D.start || 1 : 1) * (a.s > (REGLER.bana.toppar[1] ?? -99) - 118 && a.s < (REGLER.bana.toppar[1] ?? -99) + 7 ? D.backe2 || 1 : 1) * (L.teknik === 'klassiskt' ? D.klassiskt || 1 : 1);
       if (ned) luft *= D.nedfor || 1;
     }
     eff *= bland(tek.platt, tek.uppfor, upp) * foref; if (a.huk) luft *= F.fartstallning;
@@ -549,7 +578,7 @@ let stortTill = 0, omdTill = 0, klocka = 0;
 function stort(t, s) { $('stort').textContent = t; stortTill = klocka + s; }
 function omdome(t, f) { const e = $('omdome'); e.textContent = t; e.style.color = f || '#fff'; e.style.opacity = 1; omdTill = klocka + .7; }
 function tips(t, s) { $('tips').textContent = t; lopp.tipstid = klocka + s; }
-function ritaProfil() { const c = $('profilduk'), dpr = Math.min(2, devicePixelRatio || 1), b = c.clientWidth * dpr | 0, h = c.clientHeight * dpr | 0; if (!b) return; if (c.width !== b || c.height !== h) { c.width = b; c.height = h; } const g = c.getContext('2d'); g.clearRect(0, 0, b, h); const X = s => 6 * dpr + klam(s / LANGD, 0, 1) * (b - 12 * dpr), Y = s => h - 7 * dpr - hojd(s) / 30 * (h - 18 * dpr);
+function ritaProfil() { const c = $('profilduk'), dpr = Math.min(2, devicePixelRatio || 1), b = c.clientWidth * dpr | 0, h = c.clientHeight * dpr | 0; if (!b) return; if (c.width !== b || c.height !== h) { c.width = b; c.height = h; } const g = c.getContext('2d'); g.clearRect(0, 0, b, h); const X = s => 6 * dpr + klam(s / LANGD, 0, 1) * (b - 12 * dpr), Y = s => h - 7 * dpr - (hojd(s) - hojdspann()[0]) / hojdspann()[1] * (h - 18 * dpr);
   g.beginPath(); g.moveTo(X(0), h); for (let s = 0; s <= LANGD; s += 16) g.lineTo(X(s), Y(s)); g.lineTo(X(LANGD), h); g.closePath(); g.fillStyle = 'rgba(12,34,51,.62)'; g.fill(); g.beginPath(); for (let s = 0; s <= LANGD; s += 16) g.lineTo(X(s), Y(s)); g.strokeStyle = '#fff'; g.lineWidth = 2 * dpr; g.stroke();
   const pr = (s, f, r) => { g.beginPath(); g.arc(X(s), Y(s) - 1, r * dpr, 0, 7); g.fillStyle = f; g.fill(); g.lineWidth = 1.3 * dpr; g.strokeStyle = '#0c2233'; g.stroke(); }; pr(REGLER.bana.vatska.mugg, '#59b8ff', 2.6); akare.forEach(a => a.jag || pr(a.s, '#ffcd1f', 3.2)); pr(spelare.s, '#ff4757', 5); }
 let hudraknare = 0; const satt_ = (id, v) => { const e = $(id); if (e.textContent !== v) e.textContent = v; };
@@ -564,8 +593,8 @@ function hud(dt) {
   if (kor) { const V = lopp.visat, en = (n, t, s) => { if (!V[n]) { V[n] = 1; tips(t, s); return true; } }; const nyb = sparat.lopp < 3, dator = matchMedia('(hover:hover)').matches;
     if (!a.slag && lopp.t > .2) { if (!a.fall && (!V.st || klocka > lopp.tipstid)) { V.st = 1; tips(dator ? 'Tryck → och sedan ←, växelvis' : 'Tryck Höger och sedan Vänster', 2); } }
     else if (a.slag > 2 && nyb && !V.ring) en('ring', 'Tryck när ringen möter cirkeln', 5);
-    else if (a.s > 95 && a.s < 130 && nyb) en('upp', 'Uppför: följ den snabbare takten', 3);
-    else if (ned && a.s > 440) { if (!a.huk && (nyb || !V.ner)) { if (klocka > lopp.tipstid) { V.ner = 1; tips(dator ? 'Nedför: håll mellanslag och vila' : 'Nedför: håll in båda och vila', 1.6); } } if (a.s > 500 && a.s < 580 && a.spar < 4) en('vat', dator ? 'Vätska till höger! Tryck D' : 'Vätska till höger! Svep eller tryck ▶', 4); }
+    else if (a.s > 60 && lutning(a.s) > .035 && nyb) en('upp', 'Uppför: följ den snabbare takten', 3);
+    else if ((ned && a.s > 100) || (a.s > REGLER.bana.vatska.fran - 48 && a.s < REGLER.bana.vatska.fran + 32)) { if (ned && !a.huk && (nyb || !V.ner)) { if (klocka > lopp.tipstid) { V.ner = 1; tips(dator ? 'Nedför: håll mellanslag och vila' : 'Nedför: håll in båda och vila', 1.6); } } if (a.s > REGLER.bana.vatska.fran - 48 && a.s < REGLER.bana.vatska.fran + 32 && a.spar < 4) en('vat', dator ? 'Vätska till höger! Tryck D' : 'Vätska till höger! Svep eller tryck ▶', 4); }
     else if (a.ork < 25 && !V.ork) en('ork', 'Låg ork. Lägg dig bakom någon och håll takten.', 3); }
   if (klocka > lopp.tipstid) satt_('tips', '');
 }
@@ -588,11 +617,11 @@ const ljud = { c: null, start() { if (!this.c) { const A = window.AudioContext |
     for (let s = h.upp; s < b - .1; s += h.steg) { const e = Math.min(b, s + h.steg); let bast = 0, bp = -1; for (const gr of [0, 7, 5]) { let p = gr === 0 ? .05 : 0; for (const [m, q, l] of mel) { const o = Math.min(e, q + l) - Math.max(s, q); if (o > 0 && [0, 4, 7].includes(((m - h.ton - gr) % 12 + 12) % 12)) p += o + (Math.abs(q - s) < .01 ? .6 : 0); } if (p > bp) { bp = p; bast = gr; } } if (e >= b - .1) bast = 0; const g0 = 36 + h.ton + bast - (bast > 4 ? 12 : 0); spela(g0, s, e - s, .15, 'triangle'); [12, 16, 19].forEach(i => spela(g0 + i, s, e - s, .05, 'triangle')); }
     return true; },
   tystHymn() { if (!this.hg) return; const g = this.hg, n = this.c.currentTime; g.gain.cancelScheduledValues(n); g.gain.setTargetAtTime(0, n, .08); const o = this.ho; setTimeout(() => { o.forEach(x => { try { x.stop(); } catch (e) {} }); g.disconnect(); }, 500); this.hg = null; },
-  jub: 0, lop(dt) { if (!this.c) return; const n = this.c.currentTime, aktiv = this.pa() && lage === 'lopp' && spelare; this.jub = Math.max(0, this.jub - dt * .22); const v = aktiv ? spelare.v : 0; this.vind.g.gain.setTargetAtTime(aktiv ? .02 + v * v * .0011 : 0, n, .15); this.vind.l.frequency.setTargetAtTime(300 + v * 55, n, .2); let nara = 0; if (aktiv) { const s = spelare.s; nara = Math.max(1 - mjuk(50, 100, s), mjuk(350, 400, s) * (1 - mjuk(455, 500, s)), mjuk(665, 700, s) * (1 - mjuk(760, 800, s)), mjuk(1190, 1270, s)); if (nara > .4 && Math.random() < dt * 5) this.skalla(); } this.folk.g.gain.setTargetAtTime(aktiv ? nara * .085 + this.jub * .13 : cer && this.pa() ? this.jub * .1 + .012 : 0, n, .3); } };
+  jub: 0, lop(dt) { if (!this.c) return; const n = this.c.currentTime, aktiv = this.pa() && lage === 'lopp' && spelare; this.jub = Math.max(0, this.jub - dt * .22); const v = aktiv ? spelare.v : 0; this.vind.g.gain.setTargetAtTime(aktiv ? .02 + v * v * .0011 : 0, n, .15); this.vind.l.frequency.setTargetAtTime(300 + v * 55, n, .2); let nara = 0; if (aktiv) { const s = spelare.s; nara = Math.max(1 - mjuk(50, 100, s), ...REGLER.bana.toppar.map(t => mjuk(t - 85, t - 40, s) * (1 - mjuk(t + 17, t + 60, s))), mjuk(LANGD - 218, LANGD - 138, s)); if (nara > .4 && Math.random() < dt * 5) this.skalla(); } this.folk.g.gain.setTargetAtTime(aktiv ? nara * .085 + this.jub * .13 : cer && this.pa() ? this.jub * .1 + .012 : 0, n, .3); } };
 
 /* ---------- Menyer ---------- */
 const IKON = { ljud: '<svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM16.5 8.5a5 5 0 0 1 0 7M19 6a9 9 0 0 1 0 12"/></svg>', tyst: '<svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM17 9.5l5 5M22 9.5l-5 5"/></svg>', paus: '<svg viewBox="0 0 24 24"><path d="M8.5 5v14M15.5 5v14"/></svg>' };
-const skarmar = ['meny', 'hjalp', 'akare', 'paus', 'resultat', 'bod'];
+const skarmar = ['meny', 'hjalp', 'akare', 'paus', 'resultat', 'bod', 'bygg'];
 function visa(id) { skarmar.forEach(s => $(s).hidden = s !== id); const iLopp = lage === 'lopp'; $('hud').hidden = !(iLopp || lage === 'paus'); $('pausknapp').hidden = !iLopp; if (id) $(id).scrollTop = 0; }
 function alternativ(id, poster, nu, val) { const f = $(id); f.querySelectorAll('button').forEach(b => b.remove()); poster.forEach(p => { const b = document.createElement('button'); b.className = 'alt' + (p.farg !== undefined ? ' farg' : ''); b.type = 'button'; b.setAttribute('aria-pressed', String(p.id === nu)); if (p.farg !== undefined) { const i = document.createElement('i'); i.style.background = p.farg; b.append(i); } b.append(p.namn); if (p.text) { const s = document.createElement('small'); s.textContent = p.text; b.append(s); } if (p.last) b.disabled = true; b.onclick = () => { val(p.id); ritaMeny(); spara(); }; f.append(b); }); }
 const hx = n => '#' + n.toString(16).padStart(6, '0');
@@ -603,8 +632,10 @@ function ritaMeny() {
   $('fore').textContent = fore === 'hart' ? 'Dagens före: hårt spår. Det passar skate.' : 'Dagens före: nysnö. Det passar klassiskt.';
   const lista = o => Object.entries(o).filter(([, d]) => !d.dold).map(([id, d]) => { const last = (d.medaljer || 0) > har, a = hx(d.troja ?? d.farg), b = hx(d.byxa ?? d.farg); return { id, namn: d.namn, last, text: last ? d.medaljer + ' medaljer' : '', farg: `linear-gradient(${a} 58%,${b} 58%)` }; });
   alternativ('valdrakt', lista(REGLER.drakter), sparat.drakt, v => { sparat.drakt = v; const f = REGLER.drakter[v].flagga; if (f) sparat.land = f; });
+  const egna = egnaBanor(); $('valbana').hidden = !egna.length; alternativ('valbana', [{ id: 'falun', namn: 'Lugnet i Falun' }, ...egna.map(([id, b]) => ({ id, namn: kortText(b.titel, 24) }))], sparat.bana, v => { valjBana(v).then(ritaMeny); });
+  $('visabygg').hidden = !sparat.lopp;
   $('utrustning').textContent = REGLER.material[sparat.material].namn + ', ' + REGLER.belag[sparat.belag].namn.toLowerCase() + ', ' + (sparat.valla === 'ingen' ? 'ingen valla' : REGLER.valla[sparat.valla].namn.toLowerCase()); $('menypoang').textContent = poang() + ' p';
-  const b = Object.entries(REGLER.teknik).filter(([k]) => sparat.basta[k]).map(([k, t]) => t.namn + ' ' + tidtext(sparat.basta[k])); $('rekord').textContent = (b.length ? 'Rekord: ' + b.join(' · ') + '. ' : '') + (har ? 'Du har samlat ' + har + ' medaljer.' : 'Samla medaljer och handla i skidboden.');
+  const rk = k => REGLER.bana.egen ? sparat.banrekord?.[REGLER.bana.id + '.' + k] : sparat.basta[k], b = Object.entries(REGLER.teknik).filter(([k]) => rk(k)).map(([k, t]) => t.namn + ' ' + tidtext(rk(k))); $('rekord').textContent = (b.length ? 'Rekord: ' + b.join(' · ') + '. ' : '') + (har ? 'Du har samlat ' + har + ' medaljer.' : 'Samla medaljer och handla i skidboden.');
   $('ljudknapp').innerHTML = sparat.ljud ? IKON.ljud : IKON.tyst;
 }
 function ritaBod() {
@@ -637,7 +668,7 @@ function startaCeremoni() {
     f.g.add(...f.skor || (f.skor = [1, -1].map(k => { const m = new THREE.Mesh(farga(new THREE.BoxGeometry(.11, .13, .29), 0x2a3238), mat); m.position.set(k * .12, .09, .04); return m; })));
     const md = new THREE.Mesh(varld.mynt[['guld', 'silver', 'brons'][i]], varld.myntmat); md.scale.setScalar(.27); md.position.set(0, .26, .235); f.bal.add(md); });
   scen.add(g); const v = o[0], land = landFor(v) || 'neutral', hy = REGLER.hymner[land];
-  $('cernamn').textContent = v.jag ? 'Du är världsmästare!' : v.data.namn + ' är världsmästare!'; $('cersang').textContent = hy.land ? hy.land + ': ' + hy.titel : hy.titel;
+  $('cernamn').textContent = REGLER.bana.egen ? (v.jag ? 'Du vann ' : v.data.namn + ' vann ') + REGLER.bana.titel + '!' : v.jag ? 'Du är världsmästare!' : v.data.namn + ' är världsmästare!'; $('cersang').textContent = hy.land ? hy.land + ': ' + hy.titel : hy.titel;
   cer = { g, o, flaggor, t: 0, langd: hymnlangd(hy) }; if (!ljud.hymn(hy)) cer.langd = 9; $('hud').hidden = $('pausknapp').hidden = true; $('namnlager').textContent = ''; namnrutor = []; $('ceremoni').hidden = false; ljud.jubel(.8); kamera(1, true);
 }
 const hymnlangd = h => h.noter.split(' ').reduce((n, v, i) => n + (i % 2 ? +v : 0), 0) * 60 / h.tempo + 2.4;
@@ -654,20 +685,20 @@ function hoppaOver() { if (lage === 'ceremoni' && cer && cer.t > 1) slutaCeremon
 function visaResultat() {
   lage = 'resultat'; slappAllt(); const L = lopp;
   const o = ordning(), pl = o.indexOf(spelare) + 1, tid = spelare.mal, fore_ = antalMedaljer(), pf = poang(), S = REGLER.svarighet;
-  const forra = sparat.basta[L.teknik], rekord = !forra || tid < forra; if (rekord) sparat.basta[L.teknik] = Math.round(tid * 100) / 100;
+  const RB = REGLER.bana.egen ? sparat.banrekord ||= {} : sparat.basta, rn = REGLER.bana.egen ? REGLER.bana.id + '.' + L.teknik : L.teknik, forra = RB[rn], rekord = !forra || tid < forra; if (rekord) RB[rn] = Math.round(tid * 100) / 100;
   for (const k in L.tagna) sparat.medaljer[k] += L.tagna[k]; const pallmedalj = ['guld', 'silver', 'brons'][pl - 1]; if (pallmedalj) sparat.medaljer[pallmedalj]++;
   sparat.lopp++; if (pl === 1) sparat.segrar++;
   // Nivån följer tidsmarginalen: stor seger ger ett stort kliv upp, stor förlust ett stort kliv ner. På pallen utan vinst ligger den kvar.
   // Målet är att vinna ungefär vartannat lopp. Varje vinst gör det lite svårare och varje förlust lite lättare,
   // med större kliv när marginalen är stor, särskilt i de tre första loppen.
-  const steget = sparat.lopp <= 3 ? S.storstaSteg : S.senareSteg, kliv = sek => klam(Math.round(sek / S.sekunderPerNiva * 2) / 2, S.minstaSteg, steget);
+  const steget = sparat.lopp <= 3 ? S.storstaSteg : S.senareSteg, kliv = sek => klam(Math.round(sek * 1408 / LANGD / S.sekunderPerNiva * 2) / 2, S.minstaSteg, steget);
   if (pl === 1) { sparat.niva += kliv(o[1].mal - tid); sparat.forluster = 0; } else { sparat.niva -= kliv(tid - o[0].mal); sparat.forluster++; }
   sparat.niva = klam(sparat.niva, S.min, S.max);
   const nu = antalMedaljer(), nya = Object.values(REGLER.drakter).filter(d => d.medaljer > fore_ && d.medaljer <= nu); spara();
-  $('resrubrik').textContent = pl === 1 ? 'VM-guld!' : pl === 2 ? 'VM-silver!' : pl === 3 ? 'VM-brons!' : 'Du kom ' + ordningstal(pl); $('resrad').textContent = tidtext(tid) + (rekord ? (forra ? ', nytt rekord! Förra: ' + tidtext(forra) : ', ditt första rekord') : '. Rekord: ' + tidtext(forra)) + '.';
+  $('resrubrik').textContent = pl <= 3 ? (REGLER.bana.egen ? ['Guld!', 'Silver!', 'Brons!'] : ['VM-guld!', 'VM-silver!', 'VM-brons!'])[pl - 1] : 'Du kom ' + ordningstal(pl); $('resrad').textContent = tidtext(tid) + (rekord ? (forra ? ', nytt rekord! Förra: ' + tidtext(forra) : ', ditt första rekord') : '. Rekord: ' + tidtext(forra)) + '.';
   const ol = $('reslista'); ol.textContent = ''; o.forEach((a, i) => { const li = document.createElement('li'); if (a.jag) li.className = 'du'; [i + 1, a.data.namn, i ? '+' + (a.mal - o[0].mal).toFixed(1).replace('.', ',') : tidtext(a.mal)].forEach(t => { const s = document.createElement('span'); s.textContent = t; li.append(s); }); ol.append(li); });
   const rm = $('resmedaljer'); rm.textContent = 'Samlat i spåret: '; for (const k of ['guld', 'silver', 'brons']) { const s = document.createElement('span'); s.className = 'm ' + k; s.textContent = L.tagna[k]; rm.append(s); }
-  $('resnytt').textContent = nya.length ? 'Upplåst: ' + nya.map(d => d.namn).join(', ') + ' (dräkt)' : ''; $('respoang').textContent = '+' + (poang() - pf) + ' poäng. Du har ' + poang() + ' att handla för i skidboden.'; $('faktakort').replaceChildren(kort(akare[1 + Math.random() * (akare.length - 1) | 0].data)); fore = Math.random() < .5 ? 'hart' : 'nysno'; visa('resultat'); $('namnlager').textContent = ''; namnrutor = [];
+  $('resnytt').textContent = nya.length ? 'Upplåst: ' + nya.map(d => d.namn).join(', ') + ' (dräkt)' : ''; $('respoang').textContent = '+' + (poang() - pf) + ' poäng. Du har ' + poang() + ' att handla för i skidboden.'; $('faktakort').replaceChildren(kort(akare[1 + Math.random() * (akare.length - 1) | 0].data)); fore = Math.random() < .5 ? 'hart' : 'nysno'; $('resbygg').hidden = false; visa('resultat'); $('namnlager').textContent = ''; namnrutor = [];
 }
 
 /* ---------- Styrning ---------- */
@@ -683,8 +714,9 @@ function kopplaStyrning() {
   addEventListener('keyup', e => { const k = e.key.toLowerCase(); if (k === 'arrowleft') upp(1); else if (k === 'arrowright') upp(-1); else if (k === ' ' || k === 'arrowdown' || k === 's') nere.huk = false; });
   addEventListener('blur', () => { slappAllt(); pausa(); }); document.addEventListener('visibilitychange', () => { if (document.hidden) { pausa(); hoppaOver(); } });
   $('ceremoni').addEventListener('click', hoppaOver); $('visabod').onclick = () => { ritaBod(); visa('bod'); }; $('resbod').onclick = () => { tillMeny(); ritaBod(); visa('bod'); };
-  $('burk').onclick = () => { $('kodruta').hidden = !$('kodruta').hidden; if (!$('kodruta').hidden) $('kod').focus(); }; $('kodruta').onsubmit = e => { e.preventDefault(); provaKod(); };
-  $('start').onclick = starta; $('igen').onclick = starta; $('omstart').onclick = starta; $('tillmeny').onclick = $('avbryt').onclick = tillMeny; $('fortsatt').onclick = fortsatt; $('pausknapp').onclick = pausa; $('visahjalp').onclick = () => visa('hjalp'); $('visaakare').onclick = () => { $('akarlista').replaceChildren(...REGLER.akare.map(kort)); visa('akare'); }; document.querySelectorAll('.tillbaka').forEach(b => b.onclick = () => { ritaMeny(); visa('meny'); });
+  $('burk').onclick = () => { $('kodruta').hidden = !$('kodruta').hidden; if (!$('kodruta').hidden) $('kod').focus(); }; $('provakod').onclick = provaKod; // inget formulär: portalens sandlåda stoppar dem
+  $('kod').onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); provaKod(); } };
+  $('start').onclick = starta; $('igen').onclick = starta; $('omstart').onclick = starta; $('tillmeny').onclick = $('avbryt').onclick = tillMeny; $('fortsatt').onclick = fortsatt; $('pausknapp').onclick = pausa; $('visahjalp').onclick = () => visa('hjalp'); $('visaakare').onclick = () => { $('akarlista').replaceChildren(...REGLER.akare.map(kort)); visa('akare'); }; document.querySelectorAll('.tillbaka').forEach(b => b.onclick = () => { ritaMeny(); visa('meny'); }); kopplaBygge();
   $('ljudknapp').onclick = () => { sparat.ljud = !sparat.ljud; ljud.start(); if (ljud.hg) ljud.hg.gain.value = sparat.ljud ? .5 : 0; $('ljudknapp').innerHTML = sparat.ljud ? IKON.ljud : IKON.tyst; spara(); if (document.activeElement) document.activeElement.blur(); };
 }
 function fortsatt() { lage = 'lopp'; senast = performance.now(); visa(null); if (document.activeElement) document.activeElement.blur(); }
@@ -703,6 +735,6 @@ function bildruta(nu) {
 function storlek() { rit.setPixelRatio(Math.min(devicePixelRatio || 1, 2) * kvalitet); rit.setSize(innerWidth, innerHeight, false); kam.aspect = innerWidth / innerHeight; kam.fov = kam.aspect < .8 ? 66 : 56; kam.updateProjectionMatrix(); namnrutor.forEach(n => n.b = 0); }
 function borja() {
   try { rit = new THREE.WebGLRenderer({ canvas: $('duk'), antialias: true, powerPreference: 'high-performance' }); } catch (e) { $('meny').hidden = true; $('fel').hidden = false; return; }
-  scen = new THREE.Scene(); kam = new THREE.PerspectiveCamera(60, 1, .2, 700); him = new THREE.HemisphereLight(); sol = new THREE.DirectionalLight(); scen.add(him, sol, sol.target); byggVarld(); lasSparat(); $('pausknapp').innerHTML = IKON.paus; kopplaStyrning(); storlek(); addEventListener('resize', storlek); tillMeny(); senast = performance.now(); requestAnimationFrame(bildruta);
+  scen = new THREE.Scene(); kam = new THREE.PerspectiveCamera(60, 1, .2, 700); him = new THREE.HemisphereLight(); sol = new THREE.DirectionalLight(); scen.add(him, sol, sol.target); byggVarld(); lasSparat(); $('pausknapp').innerHTML = IKON.paus; kopplaStyrning(); storlek(); addEventListener('resize', storlek); tillMeny(); if (sparat.bana !== 'falun') valjBana(sparat.bana).then(ritaMeny); senast = performance.now(); requestAnimationFrame(bildruta);
 }
 borja();

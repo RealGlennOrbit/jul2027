@@ -39,12 +39,14 @@
 <main id="meny" class="skarm">
   <header><p>Skid-VM 2027 · Falun</p><h1>Längdskid&shy;spelet</h1></header>
   <div class="val">
+    <fieldset id="valbana" hidden><legend>Bana</legend></fieldset>
     <fieldset id="valteknik"><legend>Teknik</legend></fieldset>
     <fieldset id="valljus"><legend>Tid på dygnet</legend></fieldset>
     <p id="fore"></p>
     <fieldset id="valdrakt"><legend>Dräkt</legend></fieldset>
     <button id="visabod" type="button"><span><b>Skidbod</b><small id="utrustning"></small></span><strong id="menypoang"></strong></button>
   </div>
+  <button id="visabygg" type="button" hidden>Bygg en ny bana</button>
   <button id="start" class="stor">Till start</button>
   <div class="rad"><button id="visahjalp">Så åker du</button><button id="visaakare">Åkarna</button></div>
   <p id="rekord"></p>
@@ -81,11 +83,25 @@
   <h3>Belag</h3><div id="bodbelag"></div>
   <h3>Valla</h3><div id="bodvalla"></div>
   <button id="burk" type="button" aria-label="En gammal burk"><svg viewBox="0 0 48 48"><path d="M10 14h28v25a3 3 0 0 1-3 3H13a3 3 0 0 1-3-3z" fill="#8d9a86"/><path d="M8 9h32v6H8z" fill="#6f7b69"/><path d="M15 23h18v10H15z" fill="#c4c9ae"/></svg></button>
-  <form id="kodruta" hidden><label for="kod">Det står något under locket …</label><div class="rad"><input id="kod" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="20"><button>Öppna</button></div><p id="kodsvar" role="status"></p></form>
+  <div id="kodruta" hidden><label for="kod">Det står något under locket …</label><div class="rad"><input id="kod" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="20"><button type="button" id="provakod">Öppna</button></div><p id="kodsvar" role="status"></p></div>
   <button class="stor tillbaka">Klar</button>
 </section>
 
 <div id="ceremoni" hidden><div><p id="cernamn"></p><p id="cersang"></p></div><button id="hoppa">Klicka eller tryck mellanslag för att hoppa över</button></div>
+
+<section id="bygg" class="skarm" hidden>
+  <h2>Bygg en bana</h2>
+  <div id="banlogg" aria-live="polite"></div>
+  <div id="bankort"></div>
+  <div id="banforslag"><button type="button">En rymdbana med kristaller</button><button type="button">En godisbana med många kurvor</button><button type="button">En jättebacke och raketfart ner</button></div>
+  <div id="banform"><label for="banonskan">Beskriv banan eller vad du vill ändra</label><textarea id="banonskan" rows="2" maxlength="600"></textarea><button type="button" class="stor" id="banknapp">Bygg</button></div>
+  <p class="finstilt" id="banfinstilt">Banbyggaren är en AI och kan göra fel. Skriv inte ditt riktiga namn, din skola eller din adress. En förälder kan läsa chatten.</p>
+  <div class="rad"><button type="button" id="nybana">Börja på en ny</button><button type="button" id="slumpbana">Slumpa en bana</button></div>
+  <h3 id="banrubrik">Mina banor</h3><div id="banlista"></div>
+  <div class="rad"><button type="button" class="tillbaka">Till menyn</button></div>
+</section>
+
+<div id="laddar" hidden><p>Bygger banan …</p></div>
 
 <section id="paus" class="skarm" hidden>
   <h2>Paus</h2>
@@ -101,6 +117,7 @@
   <p id="respoang"></p>
   <p id="resnytt"></p>
   <div id="faktakort"></div>
+  <button id="resbygg" type="button" hidden>Bygg en ny bana</button>
   <button id="igen" class="stor">Åk igen</button>
   <div class="rad"><button id="resbod">Skidbod</button><button id="tillmeny">Till menyn</button></div>
 </section>
@@ -108,6 +125,9 @@
 <section id="fel" class="skarm" hidden><h2>Det gick inte att starta</h2><p>Spelet behöver 3D-grafik (WebGL). Prova en annan webbläsare eller en nyare enhet.</p></section>
 
 <script>/*THREE*/</script>
+<script>
+/*BANOR*/
+</script>
 <script>
 /*SPEL*/
 </script>

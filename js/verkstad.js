@@ -9,7 +9,7 @@ window.Verkstad = (() => {
   async function oppna() { visa('verkstad'); await lista(); }
   async function lista() {
     spel = bas = null; $('#vlista').hidden = false; $('#vchatt').hidden = true; $('#vtitel').textContent = 'Spelverkstaden';
-    await hamtaLage(); stenar(lage.byggstenar);
+    await hamtaLage(); stenar(lage.byggstenar); lage.mina = lage.mina.filter(m => !m.id.startsWith('bana-')); // banchatten hör till skidspelet
     const om = [...egnaStartspel().filter(s => s.byggom).map(s => ({ ...s, start: true })), ...lage.spel];
     $('#vlista').replaceChildren(
       el('button', { className: 'knapp stor', onclick: () => nytt() }, 'Bygg ett nytt spel'),
