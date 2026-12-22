@@ -23,7 +23,7 @@ const REGLER = {
     skate:     { namn: 'Skate',     text: 'Snabb på platten, tung uppför', platt: 1.06, uppfor: 0.98, orkUppfor: 1.35, hart: 1.03, nysno: 0.95 },
     klassiskt: { namn: 'Klassiskt', text: 'Stark uppför, sparar ork',      platt: 0.99, uppfor: 1.05, orkUppfor: 1.0,  hart: 1.0,  nysno: 1.03 }
   },
-  svarighet: { start: 2, min: 0, max: 13, lagst: 0.58, perNiva: 0.041, storVinst: 3, mycketStorVinst: 9, lastNiva: null },
+  svarighet: { start: 8, min: -3, max: 13, lagst: 0.58, perNiva: 0.041, sekunderPerNiva: 2.5, storstaSteg: 4, senareSteg: 2, lastNiva: null },
   startfalt: { legend: 1, svensk: 4, utland: 1 },
   // Styrkorna är spelbalans, inte ett omdöme om åkarna.
   akare: [
@@ -58,22 +58,22 @@ const REGLER = {
   medaljpoang: { guld: 3, silver: 2, brons: 1 },
   material: {
     tra:       { namn: 'Träskidor',        text: 'Tunga men trogna',                 farg: 0xb9854f, pris: 0,   kraft: 1.0,   ork: 1.0 },
-    glasfiber: { namn: 'Glasfiberskidor',  text: 'Lättare och styvare',              farg: 0xd9323f, pris: 40,  kraft: 1.012, ork: 0.94 },
-    kolfiber:  { namn: 'Kolfiberskidor',   text: 'Mycket lätta',                     farg: 0x23292f, pris: 110, kraft: 1.024, ork: 0.88 },
-    bikaka:    { namn: 'Tävlingsskidor',   text: 'Kolfiber med bikakekärna',         farg: 0x24b6ee, pris: 200, kraft: 1.038, ork: 0.82 }
+    glasfiber: { namn: 'Glasfiberskidor',  text: 'Lättare och styvare',              farg: 0xd9323f, pris: 20,  kraft: 1.012, ork: 0.94 },
+    kolfiber:  { namn: 'Kolfiberskidor',   text: 'Mycket lätta',                     farg: 0x23292f, pris: 45, kraft: 1.024, ork: 0.88 },
+    bikaka:    { namn: 'Tävlingsskidor',   text: 'Kolfiber med bikakekärna',         farg: 0x24b6ee, pris: 80, kraft: 1.038, ork: 0.82 }
   },
   belag: {
     rafflor:   { namn: 'Räflor',           text: 'Fäster överallt men glider trögt', farg: 0xd8cfc0, pris: 0,   glid: 1.0,  faste: 1.0 },
-    stighud:   { namn: 'Stighudar',        text: 'Bäst fäste uppför',                farg: 0xc9a56a, pris: 30,  glid: 0.98, faste: 1.025 },
-    grafit:    { namn: 'Grafitbelag',      text: 'Glider bra i alla spår',           farg: 0x3a4046, pris: 80,  glid: 0.94, faste: 1.005 },
-    sintrat:   { namn: 'Sintrat racingbelag', text: 'Snabbast glid',                 farg: 0xff8a2a, pris: 150, glid: 0.90, faste: 1.01 }
+    stighud:   { namn: 'Stighudar',        text: 'Bäst fäste uppför',                farg: 0xc9a56a, pris: 15,  glid: 0.98, faste: 1.025 },
+    grafit:    { namn: 'Grafitbelag',      text: 'Glider bra i alla spår',           farg: 0x3a4046, pris: 35,  glid: 0.94, faste: 1.005 },
+    sintrat:   { namn: 'Sintrat racingbelag', text: 'Snabbast glid',                 farg: 0xff8a2a, pris: 60, glid: 0.90, faste: 1.01 }
   },
   // Vallan räcker ett visst antal lopp. hart och nysno är glidet i varje före.
   valla: {
     ingen:    { namn: 'Ingen valla',       text: 'Bara skidorna' },
-    paraffin: { namn: 'Paraffin',          text: 'Lite bättre glid i allt före', farg: 0xf2f2ea, pris: 6,  lopp: 3, hart: 0.975, nysno: 0.975 },
-    rod:      { namn: 'Röd valla',         text: 'För hårt spår',                farg: 0xd9323f, pris: 14, lopp: 3, hart: 0.93,  nysno: 1.02 },
-    bla:      { namn: 'Blå valla',         text: 'För nysnö',                    farg: 0x1f6fb8, pris: 14, lopp: 3, hart: 1.02,  nysno: 0.93 },
+    paraffin: { namn: 'Paraffin',          text: 'Lite bättre glid i allt före', farg: 0xf2f2ea, pris: 4,  lopp: 3, hart: 0.975, nysno: 0.975 },
+    rod:      { namn: 'Röd valla',         text: 'För hårt spår',                farg: 0xd9323f, pris: 8, lopp: 3, hart: 0.93,  nysno: 1.02 },
+    bla:      { namn: 'Blå valla',         text: 'För nysnö',                    farg: 0x1f6fb8, pris: 8, lopp: 3, hart: 1.02,  nysno: 0.93 },
     fluor:    { namn: 'Fluorvalla',        text: 'Raketfart nedför. Förbjuden i riktiga tävlingar!', farg: 0xb6ff3b, hemlig: true, hart: 0.97, nysno: 0.97, nedfor: 0.66 }
   },
   // Koden till den hemliga burken lagras som en kontrollsumma. Ny kod: skriv kodsumma('NYKOD') i webbläsarens konsol.
@@ -203,7 +203,7 @@ function byggVarld() {
     const m = b / 10.8;
     REGLER.bana.spar.forEach(d => { const x = (d + 5.4) * m;
       if (tek === 'klassiskt') [-.17, .17].forEach(o => { c.fillStyle = 'rgba(80,125,160,.75)'; c.fillRect(x + o * m - 3, 0, 6, h); c.fillStyle = 'rgba(255,255,255,.8)'; c.fillRect(x + o * m + 3, 0, 2, h); });
-      else { c.strokeStyle = 'rgba(95,140,172,.26)'; c.lineWidth = 3; [0, 128].forEach(y => { c.beginPath(); c.moveTo(x - 3, y + 6); c.lineTo(x + 30, y + 74); c.moveTo(x + 3, y + 70); c.lineTo(x - 30, y + 138); c.stroke(); }); } });
+      else { c.strokeStyle = 'rgba(95,140,172,.26)'; c.lineWidth = 3; [0, 128].forEach(y => { c.beginPath(); c.moveTo(x + 4, y + 66); c.lineTo(x + 32, y + 4); c.moveTo(x - 4, y + 124); c.lineTo(x - 32, y + 62); c.stroke(); }); } });
   }); t.wrapT = THREE.RepeatWrapping; return t; };
   varld.ytmat = { skate: new THREE.MeshLambertMaterial({ map: spartex('skate') }), klassiskt: new THREE.MeshLambertMaterial({ map: spartex('klassiskt') }) };
   varld.yta = new THREE.Mesh(yta, varld.ytmat.klassiskt); scen.add(varld.yta);
@@ -633,8 +633,12 @@ function visaResultat() {
   const o = ordning(), pl = o.indexOf(spelare) + 1, tid = spelare.mal, fore_ = antalMedaljer(), pf = poang(), S = REGLER.svarighet;
   const forra = sparat.basta[L.teknik], rekord = !forra || tid < forra; if (rekord) sparat.basta[L.teknik] = Math.round(tid * 100) / 100;
   for (const k in L.tagna) sparat.medaljer[k] += L.tagna[k]; const pallmedalj = ['guld', 'silver', 'brons'][pl - 1]; if (pallmedalj) sparat.medaljer[pallmedalj]++;
-  sparat.lopp++; if (pl === 1) { sparat.segrar++; const m = o[1].mal - tid; if (m >= S.storVinst) sparat.niva += m >= S.mycketStorVinst ? 2 : 1; }
-  if (pl > 3) { if (++sparat.forluster >= 2) { sparat.niva--; sparat.forluster = 0; } } else sparat.forluster = 0; sparat.niva = klam(sparat.niva, S.min, S.max);
+  sparat.lopp++; if (pl === 1) sparat.segrar++;
+  // Nivån följer tidsmarginalen: stor seger ger ett stort kliv upp, stor förlust ett stort kliv ner. På pallen utan vinst ligger den kvar.
+  const steget = sparat.lopp <= 3 ? S.storstaSteg : S.senareSteg;
+  if (pl === 1) sparat.niva += klam(Math.round((o[1].mal - tid) / S.sekunderPerNiva), 1, steget);
+  if (pl > 3) { const efter = Math.round((tid - o[2].mal) / S.sekunderPerNiva * .6); sparat.niva -= klam(efter, ++sparat.forluster >= 2 ? 1 : 0, steget); if (sparat.forluster >= 2) sparat.forluster = 0; } else sparat.forluster = 0;
+  sparat.niva = klam(sparat.niva, S.min, S.max);
   const nu = antalMedaljer(), nya = Object.values(REGLER.drakter).filter(d => d.medaljer > fore_ && d.medaljer <= nu); spara();
   $('resrubrik').textContent = pl === 1 ? 'VM-guld!' : pl === 2 ? 'VM-silver!' : pl === 3 ? 'VM-brons!' : 'Du kom ' + ordningstal(pl); $('resrad').textContent = tidtext(tid) + (rekord ? (forra ? ', nytt rekord! Förra: ' + tidtext(forra) : ', ditt första rekord') : '. Rekord: ' + tidtext(forra)) + '.';
   const ol = $('reslista'); ol.textContent = ''; o.forEach((a, i) => { const li = document.createElement('li'); if (a.jag) li.className = 'du'; [i + 1, a.data.namn, i ? '+' + (a.mal - o[0].mal).toFixed(1).replace('.', ',') : tidtext(a.mal)].forEach(t => { const s = document.createElement('span'); s.textContent = t; li.append(s); }); ol.append(li); });
