@@ -45,10 +45,10 @@ async function spela(s, utkast = false) {
     if (!testlage) { const p = await anrop('puls', { slut: true }, token).catch(e => { if (e.typ !== 'nat') throw e; }); if (p) lage.tid = p.tid; }
     if (!lage.tid.kvar) { ruta(...slutskal(lage.tid)); pagar = null; rita(); return; }
     const framsteg = new Framsteg(s.id, s.slaihop, testlage ? '' : token);
-    const [html, data] = await Promise.all([s.start ? hamtaSpelfil(s.id) : anrop('spela', { spel: s.id, utkast }, token).then(r => r.html), utkast ? null : framsteg.oppna()]);
+    const [html, data, speldata] = await Promise.all([s.start ? hamtaSpelfil(s.id) : anrop('spela', { spel: s.id, utkast }, token).then(r => r.html), utkast ? null : framsteg.oppna(), s.start && s.speldata && !testlage ? hamtaSpeldata(s.id, token) : null]);
     Object.assign(lada, { framsteg, utkast, spel: s, fel: '', sist: performance.now(), puls: 0, varnat: 0 });
     $('#spelnamn').textContent = s.titel; $('#spelvy').hidden = false; document.body.classList.add('spelar'); $('#varning').hidden = true;
-    lada.ruta = skapaSpelruta($('#spelplats'), { html, titel: s.titel, data, spara: d => { if (!utkast) framsteg.spara(d); }, fel: t => { lada.fel ||= t; }, byggBana: s.start && s.banbygge && !testlage && lage.verkstad ? (text, bana) => bestallBana(text, bana, token) : null });
+    lada.ruta = skapaSpelruta($('#spelplats'), { html, titel: s.titel, data, speldata, spara: d => { if (!utkast) framsteg.spara(d); }, fel: t => { lada.fel ||= t; }, byggBana: s.start && s.banbygge && !testlage && lage.verkstad ? (text, bana) => bestallBana(text, bana, token) : null });
     lada.tick = setInterval(tick, 1000); tick(); puls();
   } catch (e) { pagar = null; if (e.typ === 'token') return starta(); throw e; }
 }

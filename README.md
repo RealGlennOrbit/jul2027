@@ -16,7 +16,8 @@ Barnens spelportal. Sidorna här är öppna för alla: skriv aldrig barnens namn
 2. Lägg till en rad i `spel/spel.json` med `id`, `titel` och `emoji`. `bild` är en kvadratisk bild i spelets mapp och kan utelämnas.
 3. Sätt `byggom` till `true` om barnen får bygga om spelet. Filen får då vara högst 150 kB.
 4. Sätt `banbygge` till `true` om spelet får chatta med Banbyggaren. Det kräver filen `banor.php` bredvid `api.php` på webbhotellet.
-5. Välj på föräldrasidan vilket barn som ska se spelet.
+5. Sätt `speldata` till `true` om spelet behöver en stor datafil som inte ska ligga öppet här. Den heter `data/speldata_<id>.php` på webbhotellet och lämnas ut av `speldata.php` bredvid `api.php`. Spelet läser den i `window.portal.speldata`.
+6. Välj på föräldrasidan vilket barn som ska se spelet.
 
 `slaihop` styr hur framsteg från två enheter läggs ihop, fält för fält: `skillnad`, `lagst`, `hogst`, `union`, `eller` eller `pernyckel` (varje post för sig, och borttaget förblir borttaget). Fält som saknas följer regeln att det senast ändrade gäller.
 

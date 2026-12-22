@@ -33,5 +33,19 @@
       "toner": "union",
       "himlar": "union"
     }
+  },
+  {
+    "id": "fotbollsspelet",
+    "titel": "Fotbollsspelet",
+    "text": "Bygg ett lag av riktiga spelare och vinn serien.",
+    "emoji": "⚽",
+    "speldata": true,
+    "bild": "bild.jpg",
+    "byggom": false,
+    "slaihop": {
+      "rekord": "hogst",
+      "bast": "lagst",
+      "utm": "union"
+    }
   }
 ]
