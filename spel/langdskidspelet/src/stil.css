@@ -1,0 +1,64 @@
+:root{--natt:#0c2233;--is:#dcebf5;--sno:#fff;--lampa:#ffb545;--rod:#d9323f;--bla:#1f6fb8;--gron:#3fae6a;font-family:"Avenir Next","Segoe UI Variable Display","Segoe UI",Roboto,system-ui,sans-serif}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;background:#a9c6da;color:var(--natt);overscroll-behavior:none}
+body{user-select:none;-webkit-user-select:none;touch-action:none}
+#duk{position:fixed;inset:0;width:100%;height:100%;display:block}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:3px solid var(--lampa);outline-offset:2px}
+#namnlager{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.namn{position:absolute;left:0;top:0;white-space:nowrap;font-weight:700;font-size:13px;padding:2px 7px;border-radius:4px;background:rgba(12,34,51,.82);color:#fff;border-bottom:3px solid var(--f,#fff);will-change:transform}
+#hud{position:fixed;inset:0;pointer-events:none;color:#fff;text-shadow:0 1px 3px rgba(0,20,40,.75);padding:max(8px,env(safe-area-inset-top)) 12px 0}
+#topp{display:flex;gap:10px;align-items:flex-start;padding-right:96px}
+#plats b{font-size:44px;line-height:.9;font-style:italic;font-weight:800}#plats span{display:block;font-size:13px;font-weight:600}
+#plats{min-width:52px}
+#tidruta{min-width:84px;text-align:right;font-variant-numeric:tabular-nums}#tidruta b{display:block;font-size:22px;line-height:1.1}#tidruta span{font-size:13px;font-weight:600}
+#profil{flex:1;max-width:460px;height:50px;margin:0 auto;min-width:0}#profil canvas{width:100%;height:100%;display:block}
+#matare{margin-top:8px;width:min(46vw,190px)}
+.matare{display:flex;align-items:center;gap:7px;font-size:12px;font-weight:700;margin-bottom:5px}.matare span{width:66px}
+.matare i{flex:1;height:10px;border-radius:5px;background:rgba(8,26,40,.6);overflow:hidden}.matare em{display:block;height:100%;width:100%;background:var(--gron);transform-origin:left}
+.syra em{background:var(--rod)}
+.lag em{animation:blink .5s infinite alternate}@keyframes blink{to{opacity:.35}}
+.m{display:inline-flex;align-items:center;gap:4px;margin-right:9px;font-weight:800;font-size:15px}.m:before{content:"";width:15px;height:15px;border-radius:50%;background:var(--c);border:2px solid rgba(255,255,255,.75)}
+.guld{--c:#f2b91d}.silver{--c:#b9c4cd}.brons{--c:#c27a3a}
+#stort{position:absolute;left:0;right:0;top:30%;text-align:center;font-size:clamp(34px,9vw,68px);font-weight:800;font-style:italic;line-height:1}
+#omdome{position:absolute;left:0;right:0;top:21%;text-align:center;font-size:23px;font-weight:800;font-style:italic;opacity:0;transition:opacity .25s}
+#tips{position:absolute;left:50%;transform:translateX(-50%);bottom:222px;width:max-content;max-width:88vw;text-align:center;font-weight:700;font-size:16px;line-height:1.3;background:rgba(12,34,51,.85);text-shadow:none;border-radius:8px;padding:8px 14px}#tips:empty{display:none}
+.stav{position:absolute;bottom:calc(14px + env(safe-area-inset-bottom));width:148px;height:158px;border:0;background:none;padding:0;pointer-events:auto;color:#fff;touch-action:none}
+.stav span{display:block;font-size:14px;font-weight:700;margin-top:-10px;text-shadow:0 1px 3px rgba(0,20,40,.8)}
+.stav svg{width:132px;height:132px;overflow:visible}.stav path{fill:none;stroke:#fff;stroke-width:9;stroke-linecap:round;stroke-linejoin:round}
+.stav .mal{fill:rgba(12,34,51,.62);stroke:rgba(255,255,255,.6);stroke-width:4}
+.stav .ring{fill:none;stroke:var(--lampa);stroke-width:6;opacity:0;transform-origin:60px 60px}
+.stav.nasta .mal{stroke:#fff;stroke-width:6}.stav.nasta .ring{opacity:1}
+.stav.nu .mal{fill:rgba(63,174,106,.9)}
+.stav.hall .mal{fill:rgba(31,111,184,.92);stroke:#fff}.stav.tryckt svg{transform:scale(.93)}
+#vknapp{left:calc(10px + env(safe-area-inset-left))}#hknapp{right:calc(10px + env(safe-area-inset-right))}
+#spar{position:absolute;bottom:calc(38px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;width:104px;gap:4px;font-size:12px;font-weight:700}
+#spar span{order:3;width:100%;text-align:center}#spar button{pointer-events:auto;width:48px;height:52px;border-radius:10px;border:2px solid rgba(255,255,255,.6);background:rgba(12,34,51,.62);color:#fff;font-size:17px;touch-action:none}
+#verktyg{position:fixed;top:max(8px,env(safe-area-inset-top));right:calc(10px + env(safe-area-inset-right));display:flex;gap:6px;z-index:5}
+#verktyg button{width:44px;height:44px;border:0;border-radius:10px;background:rgba(12,34,51,.72);color:#fff;padding:10px}#verktyg svg{width:24px;height:24px;display:block;fill:none;stroke:#fff;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.skarm{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(94vw,520px);max-height:calc(100% - 116px);overflow:auto;overscroll-behavior:contain;touch-action:pan-y;background:rgba(248,252,255,.96);border-radius:14px;padding:18px 20px;z-index:4}
+#meny{top:auto;bottom:10px;transform:translateX(-50%);max-height:calc(100% - 70px)}
+#meny header{margin:-18px -20px 12px;padding:14px 20px 12px;background:var(--natt);color:#fff;border-radius:14px 14px 0 0}
+#meny header p{margin:0;color:var(--lampa);font-weight:700;font-size:14px}
+h1{margin:0;font-size:clamp(30px,8.5vw,42px);font-weight:800;font-style:italic;line-height:1;letter-spacing:-.01em}
+h2{margin:0 0 10px;font-size:29px;font-weight:800;font-style:italic;line-height:1.05}
+fieldset{border:0;padding:0;margin:0 0 11px;display:flex;flex-wrap:wrap;gap:7px;min-width:0}legend{font-weight:700;font-size:14px;margin-bottom:5px;padding:0}
+.alt{flex:1 1 calc(50% - 7px);min-height:46px;border:2px solid #b8cddb;border-radius:9px;background:#fff;padding:6px 10px;text-align:left;font-weight:700;line-height:1.2}
+.alt small{display:block;font-weight:500;font-size:12.5px;color:#3d5a6e}
+.alt[aria-pressed=true]{border-color:var(--bla);background:#e2f0fb;box-shadow:inset 0 0 0 1px var(--bla)}
+.alt.farg{flex:0 1 auto;display:flex;align-items:center;gap:7px;font-size:14px;min-height:44px}.alt.farg i{width:20px;height:20px;border-radius:5px;border:1px solid rgba(0,0,0,.3);flex:none}
+.alt:disabled{background:#e9eff3;color:#526b7c;cursor:default}.alt:disabled i{opacity:.45}
+#fore{margin:-2px 0 11px;font-size:14px;font-weight:600}
+.stor{display:block;width:100%;min-height:54px;border:0;border-radius:11px;background:var(--rod);color:#fff;font-size:21px;font-weight:800;position:sticky;bottom:0}
+
+.stor:hover{background:#c22734}
+.rad{display:flex;gap:8px;margin-top:8px}.rad button{flex:1;min-height:46px;border:2px solid #b8cddb;border-radius:10px;background:#fff;font-weight:700}
+#rekord{margin:10px 0 4px;font-size:14px;font-weight:600}.finstilt{margin:0;font-size:12px;color:#3d5a6e;line-height:1.35}
+#hjalp ul{padding-left:18px;margin:0 0 10px;line-height:1.4}#hjalp li{margin-bottom:7px}.tangent{font-size:14px;color:#3d5a6e}
+#reslista{list-style:none;padding:0;margin:0 0 10px;font-variant-numeric:tabular-nums}#reslista li{display:flex;gap:10px;padding:5px 8px;border-bottom:1px solid #d5e2eb;font-weight:600}#reslista li span:nth-child(2){flex:1}#reslista .du{background:var(--natt);color:#fff;border-radius:7px;border:0}
+#resrad{margin:0 0 10px;font-weight:600}#resmedaljer{margin-bottom:8px}#resnytt{margin:0 0 10px;font-weight:700;color:#8a3d00}#resnytt:empty{display:none}
+.kort{border-left:6px solid var(--f,#1f6fb8);background:#e8f1f7;border-radius:0 9px 9px 0;padding:9px 12px;margin-bottom:10px;line-height:1.38;font-size:15px}.kort b{display:block;font-size:17px}.kort small{display:block;color:#3d5a6e;font-weight:600;margin-top:3px;font-size:13px}
+@media (max-height:480px){#hud{padding-top:6px}#matare{margin-top:3px}#stort{top:20%}#tips{bottom:96px;max-width:50vw}#omdome{font-size:20px}.stav{width:124px;height:134px}.stav svg{width:112px;height:112px}#spar{bottom:8px}#spar span{display:none}#profil{height:38px}.skarm{max-height:calc(100% - 12px);width:min(80vw,620px)}#meny{max-height:calc(100% - 12px);bottom:6px}#plats b{font-size:34px}}
+@media (min-width:900px) and (min-height:600px){#meny{left:32px;transform:none;bottom:auto;top:50%;translate:0 -50%;width:440px;max-height:calc(100% - 40px)}#tidruta b{font-size:28px}}
+@media (prefers-reduced-motion:reduce){.lag em{animation:none}}

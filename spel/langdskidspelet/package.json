@@ -1,0 +1,10 @@
+{
+  "name": "langdskidspelet",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "bibliotek": "esbuild src/tre.js --bundle --minify --format=iife --global-name=THREE --legal-comments=none --outfile=tre.min.js",
+    "bygg": "npm run bibliotek && node bygg.mjs"
+  },
+  "devDependencies": { "esbuild": "^0.25.0", "three": "0.170.0" }
+}

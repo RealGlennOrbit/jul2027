@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="robots" content="noindex,nofollow">
+<title>Längdskidspelet</title>
+<style>
+/*STIL*/
+</style>
+</head>
+<body>
+<canvas id="duk" aria-label="Skidloppet i 3D"></canvas>
+<div id="namnlager" aria-hidden="true"></div>
+
+<div id="hud" hidden>
+  <div id="topp">
+    <div id="plats"><b id="platsnr">1</b><span id="platsav">av 7</span></div>
+    <div id="profil"><canvas id="profilduk" aria-hidden="true"></canvas></div>
+    <div id="tidruta"><b id="tid">0:00,0</b><span id="fart">0 km/h</span></div>
+  </div>
+  <div id="matare">
+    <div class="matare"><span>Ork</span><i><em id="ork"></em></i></div>
+    <div class="matare syra"><span>Mjölksyra</span><i><em id="syra"></em></i></div>
+    <div id="medaljrad"><span class="m guld" id="mg">0</span><span class="m silver" id="ms">0</span><span class="m brons" id="mb">0</span></div>
+  </div>
+  <div id="stort" role="status"></div>
+  <div id="omdome"></div>
+  <div id="tips"></div>
+  <button class="stav" id="vknapp" aria-label="Vänster stavtag"><svg viewBox="0 0 120 120"><circle class="mal" cx="60" cy="60" r="40"/><circle class="ring" cx="60" cy="60" r="40"/><path d="M70 40 48 60l22 20"/></svg><span>Vänster</span></button>
+  <button class="stav" id="hknapp" aria-label="Höger stavtag"><svg viewBox="0 0 120 120"><circle class="mal" cx="60" cy="60" r="40"/><circle class="ring" cx="60" cy="60" r="40"/><path d="M50 40l22 20-22 20"/></svg><span>Höger</span></button>
+  <div id="spar"><button id="spv" aria-label="Byt spår åt vänster">◀</button><span>Spår</span><button id="sph" aria-label="Byt spår åt höger">▶</button></div>
+</div>
+<div id="verktyg">
+  <button id="ljudknapp" aria-label="Ljud av eller på"></button>
+  <button id="pausknapp" aria-label="Pausa" hidden></button>
+</div>
+
+<main id="meny" class="skarm">
+  <header><p>Skid-VM 2027 · Falun</p><h1>Längdskid&shy;spelet</h1></header>
+  <div class="val">
+    <fieldset id="valteknik"><legend>Teknik</legend></fieldset>
+    <fieldset id="valljus"><legend>Tid på dygnet</legend></fieldset>
+    <p id="fore"></p>
+    <fieldset id="valdrakt"><legend>Dräkt</legend></fieldset>
+    <fieldset id="valskidor"><legend>Skidor</legend></fieldset>
+  </div>
+  <button id="start" class="stor">Till start</button>
+  <div class="rad"><button id="visahjalp">Så åker du</button><button id="visaakare">Åkarna</button></div>
+  <p id="rekord"></p>
+  <p class="finstilt">Privat julklapp. Spelet har ingen koppling till VM-arrangören eller åkarna. Banan är inspirerad av sprintbanan på Lugnet.</p>
+</main>
+
+<section id="hjalp" class="skarm" hidden>
+  <h2>Så åker du</h2>
+  <ul>
+    <li><b>Vänster, höger, vänster, höger.</b> Tryck när ringen möter cirkeln. Rätt takt ger bäst fart.</li>
+    <li><b>Stressa inte.</b> För snabba tryck ger mjölksyra, och då stumnar benen.</li>
+    <li><b>Uppför</b> går takten fortare. <b>Nedför</b> håller du in båda knapparna och vilar.</li>
+    <li><b>Byt spår</b> genom att svepa åt sidan eller med pilarna. På dator använder du A och D.</li>
+    <li><b>Drick</b> i spåret längst till höger efter första backen.</li>
+    <li><b>Följ coachen</b> före andra backen, så sparar du ork.</li>
+    <li><b>Lägg dig bakom</b> en annan åkare för att slippa vinden.</li>
+  </ul>
+  <p class="tangent">Dator: ← → stavtag · A D byt spår · mellanslag fartställning · P paus</p>
+  <button class="stor tillbaka">Tillbaka</button>
+</section>
+
+<section id="akare" class="skarm" hidden>
+  <h2>Åkarna</h2>
+  <div id="akarlista"></div>
+  <button class="stor tillbaka">Tillbaka</button>
+</section>
+
+<section id="paus" class="skarm" hidden>
+  <h2>Paus</h2>
+  <button id="fortsatt" class="stor">Fortsätt</button>
+  <div class="rad"><button id="omstart">Börja om</button><button id="avbryt">Till menyn</button></div>
+</section>
+
+<section id="resultat" class="skarm" hidden>
+  <h2 id="resrubrik"></h2>
+  <p id="resrad"></p>
+  <ol id="reslista"></ol>
+  <div id="resmedaljer"></div>
+  <p id="resnytt"></p>
+  <div id="faktakort"></div>
+  <button id="igen" class="stor">Åk igen</button>
+  <div class="rad"><button id="tillmeny">Till menyn</button></div>
+</section>
+
+<section id="fel" class="skarm" hidden><h2>Det gick inte att starta</h2><p>Spelet behöver 3D-grafik (WebGL). Prova en annan webbläsare eller en nyare enhet.</p></section>
+
+<script>/*THREE*/</script>
+<script>
+/*SPEL*/
+</script>
+</body>
+</html>

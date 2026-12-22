@@ -1,0 +1,2 @@
+export {Scene,PerspectiveCamera,WebGLRenderer,Color,Fog,Vector3,Quaternion,Matrix4,Euler,CatmullRomCurve3,BufferGeometry,BufferAttribute,Float32BufferAttribute,Mesh,InstancedMesh,Group,Points,PointsMaterial,MeshLambertMaterial,MeshBasicMaterial,CanvasTexture,RepeatWrapping,SRGBColorSpace,AdditiveBlending,DoubleSide,BackSide,HemisphereLight,DirectionalLight,PointLight,BoxGeometry,CylinderGeometry,ConeGeometry,SphereGeometry,PlaneGeometry,CircleGeometry,TorusGeometry} from 'three';
+export {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
