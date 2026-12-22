@@ -130,7 +130,7 @@ h3{margin:14px 0 6px;font-size:17px}#bodrad{margin:0 0 4px;font-size:16px}#bod>.
   <h2>Så åker du</h2>
   <ul>
     <li><b>Vänster, höger, vänster, höger.</b> Tryck när ringen möter cirkeln. Rätt takt ger bäst fart.</li>
-    <li><b>Stressa inte.</b> För snabba tryck ger mjölksyra, och då stumnar benen.</li>
+    <li><b>Spurta</b> genom att öka takten lite. Det ger högre fart men också mjölksyra. Blir mätaren full stumnar benen och du tappar mycket fart.</li>
     <li><b>Uppför</b> går takten fortare. <b>Nedför</b> håller du in båda knapparna och vilar.</li>
     <li><b>Byt spår</b> genom att svepa åt sidan eller med pilarna. På dator använder du A och D.</li>
     <li><b>Drick</b> i spåret längst till höger efter första backen.</li>
@@ -4029,7 +4029,9 @@ const REGLER = {
   },
   fysik: { effekt: 5.5, luft: 0.0047, friktion: 0.15, uppforsFaktor: 0.5, nedforsFaktor: 0.78, fartstallning: 0.68, ryggLuft: 0.82 },
   rytm: { platt: 0.66, uppfor: 0.46, perfekt: 0.15, bra: 0.36, forlatande: 1.15, skateLangre: 1.06 },
-  ork: { start: 100, platt: 0.42, uppfor: 1.5, vila: 2.0, tomEffekt: 0.84, syraPerFelslag: 7.5, syraVila: 5.5, stumTid: 3, stumEffekt: 0.72, medCoach: 0.35 },
+  // Spurt: snabbare takt än den ideala ger mer kraft men också mjölksyra. fran och till är andelar av den ideala takten; snabbare än "till" blir bara hets.
+  spurt: { fran: 0.82, till: 0.45, kraft: 1.15, syra: 3, syraPerSteg: 11, ork: 0.3 },
+  ork: { start: 100, platt: 0.42, uppfor: 1.5, vila: 2.0, tomEffekt: 0.84, syraPerFelslag: 7.5, syraVila: 5.5, stumTid: 3.5, stumEffekt: 0.4, medCoach: 0.35 },
   teknik: {
     skate:     { namn: 'Skate',     text: 'Snabb på platten, tung uppför', platt: 1.06, uppfor: 0.98, orkUppfor: 1.35, hart: 1.03, nysno: 0.95 },
     klassiskt: { namn: 'Klassiskt', text: 'Stark uppför, sparar ork',      platt: 0.99, uppfor: 1.05, orkUppfor: 1.0,  hart: 1.0,  nysno: 1.03 }
@@ -4451,8 +4453,9 @@ function tryck(sida) { // sida: +1 vänster, -1 höger
   if (a.slag === 0) { q = 1; }
   else if (sida === a.sida) { q = .35; a.syra += 2; text = 'Andra sidan!'; a.fel++; }
   else if (e < REGLER.rytm.perfekt * f) { q = 1.03; text = 'Perfekt!'; kl = '#bff5cf'; a.bra++; }
+  else if (kvot < REGLER.spurt.fran && kvot >= REGLER.spurt.till && a.stum <= 0) { const S = REGLER.spurt, m = S.fran - kvot; q = 1.05 + m * S.kraft; a.syra += S.syra + m * S.syraPerSteg; a.ork = Math.max(0, a.ork - S.ork); text = a.syra > 70 ? 'Mjölksyran kommer!' : 'Spurt!'; kl = a.syra > 70 ? '#ffc2c2' : '#ffe39a'; a.bra++; }
   else if (e < REGLER.rytm.bra * f) { q = .9; text = 'Bra'; a.bra++; }
-  else if (kvot < 1) { q = kvot < .45 ? .74 : .98; a.syra += REGLER.ork.syraPerFelslag * klam(1.35 - kvot, .35, .8); text = 'För snabbt!'; kl = '#ffc2c2'; a.fel++; }
+  else if (kvot < 1) { q = kvot < .45 ? .92 : .98; a.syra += REGLER.ork.syraPerFelslag * klam(1.35 - kvot, .35, .8); text = 'För snabbt!'; kl = '#ffc2c2'; a.fel++; }
   else { q = kvot > 2.6 ? .7 : .72; text = 'Lite sent'; a.fel++; }
   a.kval = q; a.effekt = q; a.sida = sida; a.sedan = 0; a.slag++; a.rytmkval = bland(a.rytmkval, q >= .9 && kvot > .6 ? 1 : 0, .25);
   if (text) omdome(text, kl); ljud.tag(q);
@@ -4479,7 +4482,7 @@ function steg(dt) {
         const drar = a.skida.ork * (O.platt + (O.uppfor - O.platt) * upp * (upp > .1 ? tek.orkUppfor : 1)) * bland(1.45, .85, a.rytmkval) * (iCoach(a.s) && a.rytmkval > .5 ? O.medCoach : 1);
         a.ork += (a.huk ? (ned ? O.vila : .3) : ned ? O.vila * .4 : -drar) * dt; a.ork = klam(a.ork, 0, 100); a.syra -= O.syraVila * (a.huk ? 1.8 : 1) * dt; a.syra = klam(a.syra, 0, 100);
         if (a.syra >= 99 && a.stum <= 0) { a.stum = O.stumTid; stort('Benen stumnar!', 1.4); tips('Ta det lugnt. Följ ringen.', 3); }
-        if (a.stum > 0) { eff *= O.stumEffekt; a.syra = Math.max(a.syra, 35); } if (a.ork < 1) eff *= O.tomEffekt;
+        if (a.stum > 0) { eff *= O.stumEffekt; a.syra = Math.min(a.syra, 45 + 54 * klam(a.stum / O.stumTid, 0, 1)); } if (a.ork < 1) eff *= O.tomEffekt;
       }
       eff *= a.skida.kraft * bland(1, a.skida.faste, upp); luft *= a.skida.glid * (ned ? a.skida.nedfor : 1);
     } else {
