@@ -43,7 +43,7 @@
     <fieldset id="valljus"><legend>Tid på dygnet</legend></fieldset>
     <p id="fore"></p>
     <fieldset id="valdrakt"><legend>Dräkt</legend></fieldset>
-    <fieldset id="valskidor"><legend>Skidor</legend></fieldset>
+    <button id="visabod" type="button"><span><b>Skidbod</b><small id="utrustning"></small></span><strong id="menypoang"></strong></button>
   </div>
   <button id="start" class="stor">Till start</button>
   <div class="rad"><button id="visahjalp">Så åker du</button><button id="visaakare">Åkarna</button></div>
@@ -60,6 +60,7 @@
     <li><b>Byt spår</b> genom att svepa åt sidan eller med pilarna. På dator använder du A och D.</li>
     <li><b>Drick</b> i spåret längst till höger efter första backen.</li>
     <li><b>Följ coachen</b> före andra backen, så sparar du ork.</li>
+    <li><b>Handla i skidboden.</b> Medaljerna ger poäng till bättre skidor, belag och valla.</li>
     <li><b>Lägg dig bakom</b> en annan åkare för att slippa vinden.</li>
   </ul>
   <p class="tangent">Dator: ← → stavtag · A D byt spår · mellanslag fartställning · P paus</p>
@@ -72,6 +73,20 @@
   <button class="stor tillbaka">Tillbaka</button>
 </section>
 
+<section id="bod" class="skarm" hidden>
+  <h2>Skidbod</h2>
+  <p id="bodrad"><b id="bodpoang"></b> <span id="bodfore"></span></p>
+  <p class="tangent">Guld ger 3 poäng, silver 2 och brons 1. Medaljerna behåller du.</p>
+  <h3>Skidor</h3><div id="bodmaterial"></div>
+  <h3>Belag</h3><div id="bodbelag"></div>
+  <h3>Valla</h3><div id="bodvalla"></div>
+  <button id="burk" type="button" aria-label="En gammal burk"><svg viewBox="0 0 48 48"><path d="M10 14h28v25a3 3 0 0 1-3 3H13a3 3 0 0 1-3-3z" fill="#8d9a86"/><path d="M8 9h32v6H8z" fill="#6f7b69"/><path d="M15 23h18v10H15z" fill="#c4c9ae"/></svg></button>
+  <form id="kodruta" hidden><label for="kod">Det står något under locket …</label><div class="rad"><input id="kod" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="20"><button>Öppna</button></div><p id="kodsvar" role="status"></p></form>
+  <button class="stor tillbaka">Klar</button>
+</section>
+
+<div id="ceremoni" hidden><div><p id="cernamn"></p><p id="cersang"></p></div><button id="hoppa">Klicka eller tryck mellanslag för att hoppa över</button></div>
+
 <section id="paus" class="skarm" hidden>
   <h2>Paus</h2>
   <button id="fortsatt" class="stor">Fortsätt</button>
@@ -83,10 +98,11 @@
   <p id="resrad"></p>
   <ol id="reslista"></ol>
   <div id="resmedaljer"></div>
+  <p id="respoang"></p>
   <p id="resnytt"></p>
   <div id="faktakort"></div>
   <button id="igen" class="stor">Åk igen</button>
-  <div class="rad"><button id="tillmeny">Till menyn</button></div>
+  <div class="rad"><button id="resbod">Skidbod</button><button id="tillmeny">Till menyn</button></div>
 </section>
 
 <section id="fel" class="skarm" hidden><h2>Det gick inte att starta</h2><p>Spelet behöver 3D-grafik (WebGL). Prova en annan webbläsare eller en nyare enhet.</p></section>

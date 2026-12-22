@@ -24,9 +24,19 @@ Utan portal fungerar spelet, men inget sparas när sidan stängs. `data` innehå
 | `medaljer` | antal guld, silver och brons | lägg till skillnaden sedan senaste synk |
 | `lopp`, `segrar` | antal | lägg till skillnaden sedan senaste synk |
 | `niva`, `forluster` | svårighet | senast sparad gäller |
-| `drakt`, `skidor`, `teknik`, `ljus`, `ljud` | val | senast sparad gäller |
+| `ager` | köpta skidor och belag | slå ihop listorna |
+| `spenderat` | använda medaljpoäng | lägg till skillnaden sedan senaste synk |
+| `burkar` | lopp kvar per valla | senast sparad gäller |
+| `hemlig` | om den hemliga burken är öppnad | sant om någon är sant |
+| `drakt`, `land`, `material`, `belag`, `valla`, `teknik`, `ljus`, `ljud` | val | senast sparad gäller |
 
 Lås svårigheten genom att sätta `REGLER.svarighet.lastNiva` till ett tal mellan 0 och 10.
+
+## Nationalsånger
+
+Melodierna spelas av webbläsaren från noter i `REGLER.hymner`, utan ljudfiler. Själva melodierna är fria från upphovsrätt.
+Tonerna är kontrollerade mot [openttd-national-anthem](https://github.com/Maicarons/openttd-national-anthem) (CC BY 4.0, förenklade till en stämma),
+[anthem-scores](https://github.com/MarianBecher/anthem-scores) och Musica Vivas noter till Du gamla, du fria.
 
 ## Om innehållet
 
