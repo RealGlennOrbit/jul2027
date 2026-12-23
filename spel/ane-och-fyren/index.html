@@ -423,7 +423,7 @@ const REKVISITA = [
   { id: 'klocka', namn: 'Dirigentens fickur', hur: 'Tjugo rätta steg i rad', gor: 'Takten blir mer förlåtande' },
   { id: 'ros', namn: 'En hel famn blommor', hur: 'Få 400 blommor på en premiär', gor: 'Publiken kastar dubbelt så många blommor' },
   { id: 'masker', namn: 'Tre masker', hur: 'Spela premiär i alla tre tonerna', gor: 'Byt ton före varje akt' },
-  { id: 'nyckel', namn: 'Fyrens nyckel', hur: 'Spela premiär med alla tre himlarna i akt 3', gor: 'Öppnar en hemlig scen uppe i fyren' },
+  { id: 'nyckel', namn: 'Fyrens nyckel', hur: 'Spela din första premiär', gor: 'Öppnar en hemlig scen uppe i fyren' },
 ];
 
 // Den hemliga scenen
@@ -835,7 +835,8 @@ const NORSK = {
  "Publiken kastar dubbelt så många blommor": "Publikum kaster dobbelt så mange blomster",
  "Byt ton före varje akt": "Bytt tone før hver akt",
  "Öppnar en hemlig scen uppe i fyren": "Åpner en hemmelig scene oppe i fyret",
- "Spela premiär med alla tre himlarna i akt 3": "Spill premiere med alle de tre himlene i akt 3",
+ "Spela din första premiär": "Spill din første premiere",
+ "Spärrad av en förälder": "Sperret av en forelder",
  "Det är sent på julafton. Publiken har gått hem, men uppe vid lyktan är det fortfarande ljust. Då knackar det på dörren. Någon har gått alla hundrafyra trappstegen, och hon är inte ens andfådd.": "Det er sent på julaften. Publikum har gått hjem, men oppe ved lykta er det fortsatt lys. Da banker det på døra. Noen har gått alle de hundre og fire trappetrinnene, og hun er ikke engang andpusten.",
  "Var du inte rädd den natten?": "Var du ikke redd den natta?",
  "Livrädd! Men man är inte modig i stället för rädd. Man är det samtidigt.": "Livredd! Men man er ikke modig i stedet for redd. Man er det samtidig.",
@@ -1903,8 +1904,8 @@ Regler:
   // På provspelningssidan: Claude via sidan själv, på den inloggades eget konto.
   let sample = null; (async () => { try { sample = await window.claude?.use?.('sample') || null; } catch { sample = null; } })();
   const kan = () => typeof window.portal?.musikal === 'function' || !!sample;
-  async function fraga(text, chatt, sprak, nuvarande, steg, signal) {
-    if (typeof window.portal?.musikal === 'function') { const s = await window.portal.musikal({ text, chatt, sprak, nuvarande }, steg); const musikal = s.musikal ? kolla(s.musikal) : null; if (s.musikal && !musikal) throw new Error('fel'); return { svar: ren(s.svar, 400), musikal }; }
+  async function fraga(text, chatt, sprak, nuvarande, steg, signal, sid) { // sid = serverns id för musikalen, som en förälder kan spärra
+    if (typeof window.portal?.musikal === 'function') { const s = await window.portal.musikal({ text, chatt, sprak, nuvarande, sid }, steg); const musikal = s.musikal ? kolla(s.musikal) : null; if (s.musikal && !musikal) throw new Error('fel'); return { svar: ren(s.svar, 400), musikal, sid: s.id }; }
     const hist = chatt.slice(-8).map(c => `${c.vem === 'barn' ? 'Barnet' : 'Du'}: ${c.text}`).join('\n');
     const inp = `${mall(sprak)}\n\n${nuvarande ? `Musikalen som den ser ut nu:\n${JSON.stringify(nuvarande)}\n\n` : ''}${hist ? `Chatten hittills:\n${hist}\n\n` : ''}Barnets nya meddelande:\n${text}`;
     const s = await sample(inp, { signal, cache: false, onText: ({ text }) => steg?.(text.length) }), j = s.truncated ? null : tolka(s.text); if (!j) throw new Error('fel'); return j;
@@ -1927,8 +1928,9 @@ const Spel = (() => {
     if (last) return; let d; try { d = window.portal?.data; } catch { /* ingen portal */ }
     if (typeof d === 'string') try { d = JSON.parse(d); } catch { d = null; }
     if (d && typeof d === 'object' && d.v === 1) { const n = nytt(); S = { ...n, ...d, val: { ...n.val, ...d.val } }; last = true; }
+    if (S.premiarer && !S.rekvisita.includes('nyckel')) S.rekvisita = [...S.rekvisita, 'nyckel']; // nyckeln kommer efter första premiären, även för den som redan har spelat
     S.hjalte = Hjalte.namn = Hjalte.stada(S.hjalte);
-    S.musikaler = (Array.isArray(S.musikaler) ? S.musikaler : []).map(m => { const d = Skapa.kolla(m?.data); return d && { id: String(m.id), data: d }; }).filter(Boolean).slice(0, 5);
+    S.musikaler = (Array.isArray(S.musikaler) ? S.musikaler : []).map(m => { const d = Skapa.kolla(m?.data); return d && { id: String(m.id), data: d, ...(m.sid ? { sid: String(m.sid) } : {}) }; }).filter(Boolean).slice(0, 5);
     for (const k in VAL) if (!VAL[k].val.some(v => v.id === S.val[k])) S.val[k] = nytt().val[k];
     if (!REGLER.svarighet[S.niva]) S.niva = S.lugn ? 'latt' : null; delete S.lugn; // äldre sparningar
     if (!ROLLER[S.roll]) S.roll = S.steg ? 'bada' : null; // äldre sparningar
@@ -2311,14 +2313,14 @@ const Spel = (() => {
       const kort = m => { const d = document.createElement('div'); d.className = 'cb kortet'; const h = document.createElement('strong'); h.textContent = m.data.titel; const s = document.createElement('span'); s.textContent = [m.data.hjalte, ...m.data.roller.map(r => r.namn)].join(', '); d.append(h, s, knapp(T('Spela musikalen'), () => stang({ spela: m.id }), 'stor')); log.append(d); log.scrollTop = log.scrollHeight; };
       bubbla('claude', nu ? T('Vad vill du ändra i {0}?', nu.data.titel) : T('Hej! Jag är Musikalbyggaren, en AI. Vad ska din musikal handla om? Berätta gärna var den utspelar sig, vem som har huvudrollen och vad som går snett.'));
       logg_.forEach(c => bubbla(c.vem, c.text)); if (nu) kort(nu);
-      if (!nu && S.musikaler.length) { const d = document.createElement('div'); d.className = 'cb kortet'; const h = document.createElement('strong'); h.textContent = T('Dina musikaler'); d.append(h); S.musikaler.forEach(m => { const r = document.createElement('div'); r.className = 'crad'; r.append(knapp(m.data.titel, () => stang({ spela: m.id })), knapp(T('Ändra'), () => stang({ chatt: m.id })), knapp(T('Ta bort'), ev => { const b = ev.target; if (!b.dataset.s) { b.dataset.s = 1; b.textContent = T('Säker?'); return; } S.musikaler = S.musikaler.filter(x => x.id !== m.id); delete chattar[m.id]; spara(); r.remove(); })); d.append(r); }); log.append(d); }
+      if (!nu && S.musikaler.length) { const d = document.createElement('div'); d.className = 'cb kortet'; const h = document.createElement('strong'); h.textContent = T('Dina musikaler'); d.append(h); S.musikaler.forEach(m => { const r = document.createElement('div'); r.className = 'crad'; const las = m.sid && window.portal?.sparrade?.includes(m.sid), namn = knapp(las ? `${m.data.titel}: ${T('Spärrad av en förälder')}` : m.data.titel, () => stang({ spela: m.id })); namn.disabled = !!las; r.append(namn, ...(las ? [] : [knapp(T('Ändra'), () => stang({ chatt: m.id }))]), knapp(T('Ta bort'), ev => { const b = ev.target; if (!b.dataset.s) { b.dataset.s = 1; b.textContent = T('Säker?'); return; } S.musikaler = S.musikaler.filter(x => x.id !== m.id); delete chattar[m.id]; spara(); r.remove(); })); d.append(r); }); log.append(d); }
       async function skicka(text) {
         if (jobb) return; jobb = new AbortController(); const denna = jobb; t.value = ''; f.querySelector('button').disabled = true; bubbla('barn', text); const v = bubbla('claude', T('Funderar …')); v.classList.add('jobbar');
         try {
-          const s = await Skapa.fraga(text, logg_, S.sprak, nu?.data || null, n => { v.textContent = n > 200 ? T('Skriver repliker och sånger …') : T('Funderar …'); }, denna.signal); if (e.hidden) return;
+          const s = await Skapa.fraga(text, logg_, S.sprak, nu?.data || null, n => { v.textContent = n > 200 ? T('Skriver repliker och sånger …') : T('Funderar …'); }, denna.signal, nu?.sid); if (e.hidden) return;
           logg_.push({ vem: 'barn', text }, { vem: 'claude', text: s.svar }); v.textContent = s.svar || T('Klart!'); v.classList.remove('jobbar');
           if (s.musikal) {
-            if (nu) nu.data = s.musikal; else { if (S.musikaler.length >= 5) { bubbla('claude', T('Du har redan fem musikaler. Ta bort en för att spara en ny.')); return; } nu = { id: 'm' + Date.now().toString(36), data: s.musikal }; S.musikaler.push(nu); chattar[nu.id] = logg_; delete chattar.ny; }
+            if (nu) { nu.data = s.musikal; if (s.sid) nu.sid = s.sid; } else { if (S.musikaler.length >= 5) { bubbla('claude', T('Du har redan fem musikaler. Ta bort en för att spara en ny.')); return; } nu = { id: 'm' + Date.now().toString(36), data: s.musikal, ...(s.sid ? { sid: s.sid } : {}) }; S.musikaler.push(nu); chattar[nu.id] = logg_; delete chattar.ny; }
             if (JSON.stringify(S).length > 52000) bubbla('claude', T('Det är nästan fullt. Ta bort en gammal musikal innan du bygger fler.')); spara(); kort(nu);
           }
         } catch (x) { if (e.hidden || denna.signal.aborted) return; v.classList.remove('jobbar'); v.textContent = x?.code === 'rate_limited' ? T('Det går inte att bygga mer just nu. Försök igen senare.') : x?.visa || T('Det blev fel när musikalen skulle skrivas. Försök igen.'); t.value ||= text; }
@@ -2363,7 +2365,7 @@ const Spel = (() => {
     S.premiarer++; S.steg = 5; const nyBast = blommor > S.bast; S.bast = Math.max(S.bast, blommor);
     if (!S.toner.includes(S.val.ton)) S.toner.push(S.val.ton); if (!S.himlar.includes(S.val.akt3)) S.himlar.push(S.val.akt3);
     const nya = [], fa = (id, k) => { if (k && !S.rekvisita.includes(id)) { S.rekvisita.push(id); nya.push(T(REKVISITA.find(r => r.id === id).namn)); } };
-    fa('pipa', true); fa('lins', logg.oppna.length === 3); fa('mustasch', logg.raddade.includes('mustasch')); fa('fjader', logg.raddade.includes('mas')); fa('klocka', logg.streak >= 20); fa('ros', blommor >= 400); fa('masker', S.toner.length === 3); fa('nyckel', S.himlar.length === 3); spara(); return { nya, nyBast };
+    fa('pipa', true); fa('lins', logg.oppna.length === 3); fa('mustasch', logg.raddade.includes('mustasch')); fa('fjader', logg.raddade.includes('mas')); fa('klocka', logg.streak >= 20); fa('ros', blommor >= 400); fa('masker', S.toner.length === 3); fa('nyckel', true); spara(); return { nya, nyBast };
   }
   function affisch(bild, titel, under, vem, fot = T('Filtvets teater')) {
     const af = document.createElement('canvas'); af.width = 700; af.height = 1000; af.className = 'affisch'; af.setAttribute('role', 'img'); af.setAttribute('aria-label', T('Affisch')); const c = af.getContext('2d'), P = REGLER.farger[S.val.farg];

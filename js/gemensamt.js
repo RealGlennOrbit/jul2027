@@ -27,6 +27,12 @@ async function bestallMusikal(fraga, token) {
   if (j.fel) throw new PortalFel(j.fel, j.typ, svar.status);
   return j;
 }
+/** Musikaler som en förälder har spärrat. Utan nät gäller det enheten vet sedan sist. */
+async function hamtaSparrade(token) {
+  const nyckel = 'sparrade.' + token.split('.').slice(0, 2).join('.');
+  try { const s = await fetch(PORTALEN.api.replace(/[^/]*$/, 'musikal.php'), { method: 'POST', body: JSON.stringify({ gor: 'sparrade', token }), signal: AbortSignal.timeout(6000) }), j = await s.json(); if (s.ok && Array.isArray(j.sparrade)) { lager.spara(nyckel, j.sparrade); return j.sparrade; } } catch {}
+  return lager.las(nyckel) || [];
+}
 /** Stora datafiler till startspel ligger bredvid api.php. Senaste versionen sparas på enheten, så att spelet också går att öppna utan nät. */
 async function hamtaSpeldata(id, token) {
   const nyckel = `speldata/${id}`, hel = x => ({ ...x.data, extra: x.extra || [] }); let lada = null, sparad = null;
@@ -62,9 +68,9 @@ async function hamtaSpelfil(id) { const s = await fetch(`spel/${id}/index.html`)
 const SPELPOLICY = "default-src 'none'; script-src 'unsafe-inline' blob:; worker-src blob:; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; connect-src data: blob:; form-action 'none'; base-uri 'none'";
 // musikal finns bara för spel med "musikalbygge": true och ger { svar, musikal }.
 // byggBana finns bara för spel som har "banbygge": true i spel.json. Spelet skickar text och får tillbaka en banbeskrivning.
-function skapaSpelruta(plats, { html, titel, data = null, speldata = null, spara = () => {}, fel = () => {}, byggBana = null, musikal = null }) {
+function skapaSpelruta(plats, { html, titel, data = null, speldata = null, spara = () => {}, fel = () => {}, byggBana = null, musikal = null, sparrade = null }) {
   const js = v => JSON.stringify(v ?? null).replace(/</g, '\\u003c').replace(/\u2028|\u2029/g, '');
-  const brygga = `<meta http-equiv="Content-Security-Policy" content="${SPELPOLICY}"><script>(()=>{const ut=m=>parent.postMessage(m,'*');window.portal={data:${js(data)},${speldata ? `speldata:${js(speldata)},` : ''}spara(d){try{ut({portal:'spara',data:JSON.stringify(d)})}catch(e){}}};${byggBana ? "let nr=0;const svar=new Map();window.portal.byggBana=(text,bana)=>new Promise((ja,nej)=>{svar.set(++nr,[ja,nej]);ut({portal:'bana',nr,text:String(text).slice(0,600),bana:JSON.stringify(bana||null)})});addEventListener('message',e=>{if(e.source!==parent||!e.data||e.data.portal!=='banasvar')return;const s=svar.get(e.data.nr);if(!s)return;svar.delete(e.data.nr);e.data.fel?s[1](new Error(e.data.fel)):s[0](e.data.svar)});" : ''}${musikal ? "let mnr=0;const msvar=new Map();window.portal.musikal=(f,steg)=>new Promise((ja,nej)=>{const k=setTimeout(()=>steg&&steg(201),12000);msvar.set(++mnr,[ja,nej,k]);ut({portal:'musikal',nr:mnr,text:String(f.text).slice(0,800),sprak:f.sprak==='no'?'no':'sv',nuvarande:JSON.stringify(f.nuvarande||null)})});addEventListener('message',e=>{if(e.source!==parent||!e.data||e.data.portal!=='musikalsvar')return;const s=msvar.get(e.data.nr);if(!s)return;msvar.delete(e.data.nr);clearTimeout(s[2]);e.data.fel?s[1](Object.assign(new Error(e.data.fel),{visa:e.data.fel})):s[0](e.data.svar)});" : ''}let n=0;const f=t=>{if(n++<3)ut({portal:'fel',text:String(t).slice(0,300)})};addEventListener('error',e=>f((e.message||'Fel')+(e.lineno?' (rad '+e.lineno+')':'')));addEventListener('unhandledrejection',e=>f(e.reason&&e.reason.message||e.reason))})()<\/script>`;
+  const brygga = `<meta http-equiv="Content-Security-Policy" content="${SPELPOLICY}"><script>(()=>{const ut=m=>parent.postMessage(m,'*');window.portal={data:${js(data)},${speldata ? `speldata:${js(speldata)},` : ''}${sparrade ? `sparrade:${js(sparrade)},` : ''}spara(d){try{ut({portal:'spara',data:JSON.stringify(d)})}catch(e){}}};${byggBana ? "let nr=0;const svar=new Map();window.portal.byggBana=(text,bana)=>new Promise((ja,nej)=>{svar.set(++nr,[ja,nej]);ut({portal:'bana',nr,text:String(text).slice(0,600),bana:JSON.stringify(bana||null)})});addEventListener('message',e=>{if(e.source!==parent||!e.data||e.data.portal!=='banasvar')return;const s=svar.get(e.data.nr);if(!s)return;svar.delete(e.data.nr);e.data.fel?s[1](new Error(e.data.fel)):s[0](e.data.svar)});" : ''}${musikal ? "let mnr=0;const msvar=new Map();window.portal.musikal=(f,steg)=>new Promise((ja,nej)=>{const k=setTimeout(()=>steg&&steg(201),12000);msvar.set(++mnr,[ja,nej,k]);ut({portal:'musikal',nr:mnr,text:String(f.text).slice(0,800),sprak:f.sprak==='no'?'no':'sv',nuvarande:JSON.stringify(f.nuvarande||null),sid:String(f.sid||'')})});addEventListener('message',e=>{if(e.source!==parent||!e.data||e.data.portal!=='musikalsvar')return;const s=msvar.get(e.data.nr);if(!s)return;msvar.delete(e.data.nr);clearTimeout(s[2]);e.data.fel?s[1](Object.assign(new Error(e.data.fel),{visa:e.data.fel})):s[0](e.data.svar)});" : ''}let n=0;const f=t=>{if(n++<3)ut({portal:'fel',text:String(t).slice(0,300)})};addEventListener('error',e=>f((e.message||'Fel')+(e.lineno?' (rad '+e.lineno+')':'')));addEventListener('unhandledrejection',e=>f(e.reason&&e.reason.message||e.reason))})()<\/script>`;
   const start = html.match(/^\s*(?:<!doctype[^>]*>)?\s*(?:<html[^>]*>)?\s*(?:<head[^>]*>)?/i)[0];
   const ruta = el('iframe', { title: titel, className: 'spelruta' });
   ruta.setAttribute('sandbox', 'allow-scripts'); ruta.setAttribute('allow', 'autoplay; fullscreen; gamepad');
@@ -77,7 +83,7 @@ function skapaSpelruta(plats, { html, titel, data = null, speldata = null, spara
     }
     if (e.data.portal === 'musikal' && musikal && typeof e.data.text === 'string' && typeof e.data.nuvarande === 'string' && e.data.nuvarande.length < 30000) {
       const nr = e.data.nr, svara = m => ruta.contentWindow?.postMessage({ portal: 'musikalsvar', nr, ...m }, '*'); let nuvarande = null; try { nuvarande = JSON.parse(e.data.nuvarande); } catch {}
-      musikal({ text: e.data.text.slice(0, 800), sprak: e.data.sprak === 'no' ? 'no' : 'sv', nuvarande }).then(svar => svara({ svar }), x => svara({ fel: x.message || 'Något gick fel.' }));
+      musikal({ text: e.data.text.slice(0, 800), sprak: e.data.sprak === 'no' ? 'no' : 'sv', nuvarande, musikal: String(e.data.sid || '').slice(0, 20) }).then(svar => svara({ svar }), x => svara({ fel: x.message || 'Något gick fel.' }));
     }
     if (e.data.portal === 'fel') fel(String(e.data.text).slice(0, 300));
   };

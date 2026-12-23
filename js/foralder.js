@@ -11,12 +11,12 @@ function fraga(titel, text, ja, falt) {
   return new Promise(r => { $('#fragaja').onclick = () => d.close('ja'); $('#franej').onclick = () => d.close(''); d.onclose = () => r(d.returnValue === 'ja' ? (falt ? $('#fragasvar').value.trim() : true) : false); });
 }
 function satt(t) { ftoken = t; try { t ? sessionStorage.setItem('spelportal.foralder', t) : sessionStorage.removeItem('spelportal.foralder'); } catch {} }
-function utloggad() { stangPaneler(); satt(''); fam = null; $('#oversikt').hidden = true; $('#oversikt').replaceChildren(); $('#loggaut').hidden = true; $('#inlogg').hidden = false; $('#ftitel').textContent = 'Föräldrasidan'; }
+function utloggad() { musikaler = {}; stangPaneler(); satt(''); fam = null; $('#oversikt').hidden = true; $('#oversikt').replaceChildren(); $('#loggaut').hidden = true; $('#inlogg').hidden = false; $('#ftitel').textContent = 'Föräldrasidan'; }
 async function gor(vad, data, klart) {
   try { const r = await anrop(vad, data, ftoken); await hamta(); if (klart) notis(klart); return r; }
   catch (e) { if (e.typ === 'token') utloggad(); notis(e.message); return null; }
 }
-async function hamta() { fam = await anrop('familj', {}, ftoken); rita(); hamtaPaneler(); }
+async function hamta() { fam = await anrop('familj', {}, ftoken); rita(); hamtaPaneler(); hamtaMusikaler(); }
 
 // ---------- Inställningar som startspelen själva lämnar från webbhotellet ----------
 let paneler = [], panelhamtning = false;
@@ -34,6 +34,11 @@ function ritaPanel(p, d) {
 }
 function visaLage(p, l) { p.lage.replaceChildren(...l.rader.map(r => el('p', {}, r))); clearTimeout(p.tid); p.tid = setTimeout(() => puls(p), l.igen * 1000); }
 async function puls(p) { if (!paneler.includes(p)) return; if (document.hidden) { p.tid = setTimeout(() => puls(p), 5000); return; } try { visaLage(p, (await speldata({ gor: 'puls', spel: p.id })).lage); } catch (e) { if (e.typ !== 'token') p.tid = setTimeout(() => puls(p), 30000); } }
+// ---------- Barnens egna musikaler: får spelas direkt, men kan spärras ----------
+let musikaler = {};
+const musikalserver = async d => { const s = await fetch(PORTALEN.api.replace(/[^/]*$/, 'musikal.php'), { method: 'POST', body: JSON.stringify({ ...d, token: ftoken }), signal: AbortSignal.timeout(20000) }), j = await s.json(); if (!s.ok) throw new PortalFel(j.fel || 'Något gick fel.', j.typ, s.status); return j.musikaler; };
+async function hamtaMusikaler() { const t = ftoken; try { const m = await musikalserver({ gor: 'musikaler' }); if (t === ftoken && fam && JSON.stringify(m) !== JSON.stringify(musikaler)) { musikaler = m; rita(); } } catch {} } // utan musikal.php på servern syns inget
+async function sparraMusikal(b, m) { try { musikaler = await musikalserver({ gor: 'sparra', barn: b.id, musikal: m.id, sparrad: !m.sparrad }); rita(); notis(m.sparrad ? `${m.titel} går att spela igen.` : `${m.titel} är spärrad från nästa gång ${b.namn} öppnar spelet.`); } catch (e) { if (e.typ === 'token') utloggad(); notis(e.message); } }
 const knapp = (t, f, c = 'svag') => el('button', { type: 'button', className: 'knapp ' + c, onclick: f }, t);
 const kryss = (t, namn, pa) => el('label', { className: 'kryss' }, el('input', { type: 'checkbox', name: namn, checked: pa }), el('span', {}, t));
 function fallbar(id, rubrik, ...barn) { const d = el('details', { open: oppna.has(id) }, el('summary', {}, rubrik), ...barn); d.addEventListener('toggle', () => d.open ? oppna.add(id) : oppna.delete(id)); return d; }
@@ -67,6 +72,9 @@ function ritaBarn(b) {
       el('div', {}, kryss('Spelverkstaden är öppen', 'verkstad', b.verkstad), kryss('Barnet får provspela sina egna utkast innan jag har godkänt dem', 'provspela', b.provspela)), el('div', {}, el('button', { className: 'knapp' }, 'Spara')))),
     fallbar(b.id + 's', 'Vilka spel som visas', el('form', { onsubmit: e => { e.preventDefault(); const f = e.target; spara({ startspel: start.filter(s => f.elements[s.id].checked).map(s => s.id), dolda: skapade.filter(s => !f.elements[s.id].checked).map(s => s.id) }, 'Sparat.'); } },
       el('div', {}, start.map(s => kryss(s.titel, s.id, !b.startspel || b.startspel.includes(s.id))), skapade.map(s => kryss(`${s.godkandTitel} (av ${s.av})`, s.id, !b.dolda.includes(s.id)))), el('div', {}, el('button', { className: 'knapp' }, 'Spara')))),
+    musikaler[b.id]?.length ? fallbar(b.id + 'm', `Egna musikaler (${musikaler[b.id].length})`, el('p', {}, 'Musikaler som barnet har skapat i Ane och fyren. De går att spela direkt, men du kan spärra dem. Manusen står i chatten.'),
+      musikaler[b.id].map(m => el('div', { className: 'post' }, el('span', {}, m.titel, el('small', {}, `${new Date(m.tid * 1000).toLocaleDateString('sv-SE')}. ${m.sparrad ? 'Spärrad' : 'Går att spela'}`)), knapp(m.sparrad ? 'Tillåt' : 'Spärra', () => sparraMusikal(b, m), m.sparrad ? 'svag' : 'fara'))),
+      fam.spel.filter(s => s.id === `musikal-${b.id}`).map(s => knapp('Läs chatten och manusen', () => granska(s, true)))) : null,
     fallbar(b.id + 'n', 'Nollställ ett spel', el('p', {}, 'Tar bort framsteg, rekord och påbörjade omgångar i ett spel, så att det blir som nytt. Stäng spelet på alla enheter först.'),
       el('form', { onsubmit: async e => { e.preventDefault(); const f = e.target, id = f.elements.spel.value, titel = f.elements.spel.selectedOptions[0].textContent, k = $('.knapp', f); if (!await fraga(`Nollställ ${titel}?`, `Alla framsteg som ${b.namn} har i spelet försvinner för alltid.`, 'Nollställ')) return; k.disabled = true; try { await speldata({ gor: 'nollstall', barn: b.id, spel: id }); notis(`${titel} är nollställt.`); } catch (x) { if (x.message.startsWith('Logga in')) utloggad(); notis(x.typ === 'token' && !x.message.startsWith('Logga in') ? 'Ladda upp den nya speldata.php på webbhotellet först.' : x.message); } k.disabled = false; } },
         el('label', {}, 'Spel', el('select', { name: 'spel' }, [...start.map(s => [s.id, s.titel]), ...skapade.map(s => [s.id, s.godkandTitel])].map(([v, t]) => el('option', { value: v }, t)))), el('div', {}, el('button', { className: 'knapp fara' }, 'Nollställ')))),
