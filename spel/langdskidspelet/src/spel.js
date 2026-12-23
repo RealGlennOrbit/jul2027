@@ -30,7 +30,8 @@ const REGLER = {
   krock: { pa: true, antal: 3, glom: 14, small: 0.5, ligger: 2.2, skydd: 4, ork: 6 },
   // Motståndarnas tempo går i vågor, olika för var och en. vag är hur stora svängningarna är, dagsform hur olika starka de är för dagen.
   tempo: { vag: 0.26, langd: [220, 360], dagsform: [0.94, 1.035] },
-  svarighet: { start: 5, min: -3, max: 13, lagst: 0.58, perNiva: 0.041, sekunderPerNiva: 3, storstaSteg: 3, senareSteg: 1, minstaSteg: 0.5, loppform: 0.018, lastNiva: null },
+  // utanUtrustning: så många nivåer starkare motståndare med träskidor och räflor. fullUtrustning: samma sak med det bästa från skidboden.
+  svarighet: { start: 8.5, utanUtrustning: 1.6, fullUtrustning: -0.4, min: -3, max: 16, lagst: 0.58, perNiva: 0.041, sekunderPerNiva: 3, storstaSteg: 3, senareSteg: 1, minstaSteg: 0.5, loppform: 0.018, lastNiva: null },
   harfarg: 0x7a4a22, // tofsens färg, samma för alla
   startfalt: { legend: 1, svensk: 4, utland: 1 },
   // Styrkorna är spelbalans, inte ett omdöme om åkarna.
@@ -431,8 +432,11 @@ function valjStartfalt() {
   do { val = []; for (const g in F) val.push(...blanda(REGLER.akare.filter(a => a.grupp === g)).slice(0, F[g])); } while (n++ < 30 && val.every(a => sparat.senaste.includes(a.namn)) && sparat.senaste.length);
   return val;
 }
-const nivan = () => REGLER.svarighet.lastNiva ?? sparat.niva;
-const forlatelse = () => REGLER.rytm.forlatande * bland(1.3, .9, nivan() / REGLER.svarighet.max);
+/** Hur bra utrustningen är, från 0 (träskidor med räflor) till 1 (det bästa i boden). */
+const utrustningsgrad = () => ['material', 'belag'].reduce((n, slag) => { const k = Object.keys(REGLER[slag]); return n + Math.max(0, k.indexOf(sparat[slag])) / (k.length - 1) / 2; }, 0);
+const handikapp = () => bland(REGLER.svarighet.utanUtrustning, REGLER.svarighet.fullUtrustning, utrustningsgrad());
+const nivan = () => REGLER.svarighet.lastNiva ?? sparat.niva + handikapp();
+const forlatelse = () => REGLER.rytm.forlatande * bland(1.3, .9, (REGLER.svarighet.lastNiva ?? sparat.niva) / REGLER.svarighet.max);
 
 function nyttLopp() {
   akare.forEach(a => a.figur && a.figur.bort()); if (coach) coach.bort(); if (lopp) lopp.mynt.forEach(m => m.mesh && scen.remove(m.mesh));
@@ -451,7 +455,7 @@ function nyttLopp() {
   typer.forEach((typ, i) => { const s = bland(105, LANGD - 38, (i + .5) / typer.length) + slump(-14, 14), v = REGLER.bana.vatska; let sp; do sp = Math.random() * 4 | 0; while (sp === forra); forra = sp; if (s > v.fran - 10 && s < v.till + 5) sp = Math.min(sp, 1);
     const mesh = new THREE.Mesh(varld.mynt[typ], varld.myntmat); punkt(s, REGLER.bana.spar[sp], mesh.position); mesh.position.y += .95; scen.add(mesh); mynt.push({ typ, s, sp, mesh, tagen: false }); });
   varld.mugg.visible = true; coachsyns = null;
-  lopp = { t: -3.6, mynt, tagna: { guld: 0, silver: 0, brons: 0 }, teknik: sparat.teknik, fore, niva: nivan(), form: 1 + slump(-1, 1) * REGLER.svarighet.loppform, drack: false, tips: '', tipstid: 0, klar: false, efter: 0, sist: 9, visat: {}, ropTill: 0, senastRop: 0, ropPlats: 0, nyPlats: 0, nyTid: 0 }; $('coachbubbla').hidden = true;
+  lopp = { t: -3.6, mynt, tagna: { guld: 0, silver: 0, brons: 0 }, teknik: sparat.teknik, fore, niva: nivan(), handikapp: REGLER.svarighet.lastNiva == null ? handikapp() : 0, form: 1 + slump(-1, 1) * REGLER.svarighet.loppform, drack: false, tips: '', tipstid: 0, klar: false, efter: 0, sist: 9, visat: {}, ropTill: 0 }; $('coachbubbla').hidden = true;
   akare.forEach(placera); kamera(1, true); uppdateraNamn();
 }
 function idealTakt(a) { const l = klam((lutning(a.s) - .01) / .11, 0, 1), R = REGLER.rytm; return bland(R.platt, R.uppfor, l) * (lopp.teknik === 'skate' ? R.skateLangre : 1); }
@@ -460,8 +464,6 @@ const iCoach = s => s > REGLER.bana.coach.fran && s < REGLER.bana.coach.till;
 const nedfor = s => lutning(s) < -.045;
 
 /* ---------- Coachen ---------- */
-/** Coachen åker bara med på REGLER.bana.coach. På de här andelarna av banan, och inför spurten, kommer ett kort rop utan figur. */
-const coachrop = () => [LANGD * .19, LANGD * .7, LANGD - 190].filter(s => s < REGLER.bana.coach.fran - 60 || s > REGLER.bana.coach.till + 40);
 /** Sekunder mellan två åkare, mätt där den som ligger efter var senast. */
 function lucka(efter, fore) { for (let k = Math.max(0, efter.s) / 10 | 0; k >= 0; k--) if (efter.pass[k] !== undefined && fore.pass[k] !== undefined) return Math.max(0, efter.pass[k] - fore.pass[k]); return 0; }
 const efternamn = b => b.data.namn.split(' ').pop(), sekunder = x => x.toFixed(1).replace('.', ',') + ' s';
@@ -493,16 +495,9 @@ function coachrad(str) {
   if (a.syra < 30 && a.ork > 50) return 'Du är stark. Våga spurta!';
   return 'Bra takt. Fortsätt så!';
 }
-function coachsager(str, sek) { satt_('coachtid', sekundering()); satt_('coachrad', coachrad(str)); $('coachbubbla').hidden = false; $('coachbubbla').classList.toggle('rop', !str); lopp.ropTill = lopp.t + sek; lopp.senastRop = lopp.t; lopp.ropPlats = ordning().indexOf(spelare); }
-/** Coachen ropar också när placeringen har ändrats och hållit i sig, men inte för ofta. */
-function coachkoll(nu) {
-  const L = lopp, kor = L.t > 0 && spelare.mal === null; if (!kor) { $('coachbubbla').hidden = true; return; }
-  if (nu) { if (L.t > L.ropTill) coachsager(nu, 4); return; }
-  if (!$('coachbubbla').hidden && L.t > L.ropTill) $('coachbubbla').hidden = true;
-  const plats = coachrop().findIndex(s => spelare.s >= s && spelare.s < s + 25); if (plats >= 0 && !L.visat['rop' + plats]) { L.visat['rop' + plats] = 1; coachsager(null, 4.5); return; }
-  const p = ordning().indexOf(spelare); if (p !== L.nyPlats) { L.nyPlats = p; L.nyTid = L.t; }
-  if (L.t > 14 && p !== L.ropPlats && L.t - L.nyTid > 1 && L.t - L.senastRop > 11 && !(spelare.ramlar > 0) && ![REGLER.bana.coach.fran, ...coachrop()].some(s => s > spelare.s && s - spelare.s < 60)) coachsager(null, 3.8);
-}
+function coachsager(str, sek) { satt_('coachtid', sekundering()); satt_('coachrad', coachrad(str)); $('coachbubbla').hidden = false; lopp.ropTill = lopp.t + sek; }
+/** Coachen pratar bara när hen är i bild. */
+function coachkoll(nu) { if (!nu) $('coachbubbla').hidden = true; else if (lopp.t > lopp.ropTill) coachsager(nu, 4); }
 
 function krock(sida) {
   const a = spelare, K = REGLER.krock; if (!K.pa || a.ramlar > 0 || a.skydd > 0 || a.mal !== null) return;
@@ -738,23 +733,27 @@ function slutaCeremoni() { if (!cer) return; ljud.tystHymn(); scen.remove(cer.g)
 /** Hoppa över. Den första sekunden räknas inte, så att ett sent stavtag inte råkar avbryta. */
 function hoppaOver() { if (lage === 'ceremoni' && cer && cer.t > 1) slutaCeremoni(); }
 
+/** Säger till när det finns något bättre att köpa. */
+function utrustningstips() {
+  const alla = ['material', 'belag'].flatMap(slag => { const k = Object.keys(REGLER[slag]), har = Math.max(...k.map((id, i) => sparat.ager.includes(id) ? i : 0)); return k.slice(har + 1).map(id => REGLER[slag][id]); }).sort((a, b) => a.pris - b.pris); if (!alla.length) return '';
+  const rad = alla.filter(d => d.pris <= poang()).pop(); return rad ? ` Du har råd med ${rad.namn.toLowerCase()}, som gör dig snabbare!` : ` ${alla[0].namn} kostar ${alla[0].pris} och gör dig snabbare.`;
+}
 function visaResultat() {
   lage = 'resultat'; slappAllt(); const L = lopp;
   const o = ordning(), pl = o.indexOf(spelare) + 1, tid = spelare.mal, fore_ = antalMedaljer(), pf = poang(), S = REGLER.svarighet;
   const RB = REGLER.bana.egen ? sparat.banrekord ||= {} : sparat.basta, rn = REGLER.bana.egen ? REGLER.bana.id + '.' + L.teknik : L.teknik, forra = RB[rn], rekord = !forra || tid < forra; if (rekord) RB[rn] = Math.round(tid * 100) / 100;
   for (const k in L.tagna) sparat.medaljer[k] += L.tagna[k]; const pallmedalj = ['guld', 'silver', 'brons'][pl - 1]; if (pallmedalj) sparat.medaljer[pallmedalj]++;
   sparat.lopp++; if (pl === 1) sparat.segrar++;
-  // Nivån följer tidsmarginalen: stor seger ger ett stort kliv upp, stor förlust ett stort kliv ner. På pallen utan vinst ligger den kvar.
-  // Målet är att vinna ungefär vartannat lopp. Varje vinst gör det lite svårare och varje förlust lite lättare,
-  // med större kliv när marginalen är stor, särskilt i de tre första loppen.
+  // Nivån följer hur bra spelaren åker, inte vilka skidor hen har: försprånget som motståndarna får av sämre utrustning räknas bort.
+  // Med bra utrustning vinner spelaren därför drygt vartannat lopp, med träskidor bara ibland. Stegen är störst i de tre första loppen.
   const steget = sparat.lopp <= 3 ? S.storstaSteg : S.senareSteg, kliv = sek => klam(Math.round(sek * 1408 / LANGD / S.sekunderPerNiva * 2) / 2, S.minstaSteg, steget);
-  if (pl === 1) { sparat.niva += kliv(o[1].mal - tid); sparat.forluster = 0; } else { sparat.niva -= kliv(tid - o[0].mal); sparat.forluster++; }
+  const marginal = o.find(a => !a.jag).mal - tid + L.handikapp * S.sekunderPerNiva * LANGD / 1408; sparat.niva += marginal > 0 ? kliv(marginal) : -kliv(-marginal); sparat.forluster = pl === 1 ? 0 : sparat.forluster + 1;
   sparat.niva = klam(sparat.niva, S.min, S.max);
   const nu = antalMedaljer(), nya = Object.values(REGLER.drakter).filter(d => d.medaljer > fore_ && d.medaljer <= nu); spara();
   $('resrubrik').textContent = pl <= 3 ? (REGLER.bana.egen ? ['Guld!', 'Silver!', 'Brons!'] : ['VM-guld!', 'VM-silver!', 'VM-brons!'])[pl - 1] : 'Du kom ' + ordningstal(pl); $('resrad').textContent = tidtext(tid) + (rekord ? (forra ? ', nytt rekord! Förra: ' + tidtext(forra) : ', ditt första rekord') : '. Rekord: ' + tidtext(forra)) + '.';
   const ol = $('reslista'); ol.textContent = ''; o.forEach((a, i) => { const li = document.createElement('li'); if (a.jag) li.className = 'du'; [i + 1, a.data.namn, i ? '+' + (a.mal - o[0].mal).toFixed(1).replace('.', ',') : tidtext(a.mal)].forEach(t => { const s = document.createElement('span'); s.textContent = t; li.append(s); }); ol.append(li); });
   const rm = $('resmedaljer'); rm.textContent = 'Samlat i spåret: '; for (const k of ['guld', 'silver', 'brons']) { const s = document.createElement('span'); s.className = 'm ' + k; s.textContent = L.tagna[k]; rm.append(s); }
-  $('resnytt').textContent = nya.length ? 'Upplåst: ' + nya.map(d => d.namn).join(', ') + ' (dräkt)' : ''; $('respoang').textContent = '+' + (poang() - pf) + ' poäng. Du har ' + poang() + ' att handla för i skidboden.'; $('faktakort').replaceChildren(kort(akare[1 + Math.random() * (akare.length - 1) | 0].data)); fore = Math.random() < .5 ? 'hart' : 'nysno'; $('resbygg').hidden = false; visa('resultat'); $('namnlager').textContent = ''; namnrutor = [];
+  $('resnytt').textContent = nya.length ? 'Upplåst: ' + nya.map(d => d.namn).join(', ') + ' (dräkt)' : ''; $('respoang').textContent = '+' + (poang() - pf) + ' poäng. Du har ' + poang() + ' att handla för i skidboden.' + utrustningstips(); $('faktakort').replaceChildren(kort(akare[1 + Math.random() * (akare.length - 1) | 0].data)); fore = Math.random() < .5 ? 'hart' : 'nysno'; $('resbygg').hidden = false; visa('resultat'); $('namnlager').textContent = ''; namnrutor = [];
 }
 
 /* ---------- Styrning ---------- */
