@@ -83,6 +83,8 @@ setInterval(() => { if (!testlage && token && lage && !document.hidden && Date.n
 // ---------- Vem spelar? ----------
 // Varje spelare på enheten har en post i 'spelare'. Den innehåller bara ett lås. Nyckeln till barnets portal
 // kommer från servern när figurkoden stämmer, och ligger bara kvar så länge fliken är öppen.
+// Koden är tre av nio figurer. En äldre api.php vill ha fyra av tolv och svarar utan 'antal'.
+const GAMLA = ['groda', 'skoldpadda', 'hatt'], ANTAL = { 3: 'tre', 4: 'fyra' };
 const FIGURER = { rav: ['🦊', 'Räv'], groda: ['🐸', 'Groda'], uggla: ['🦉', 'Uggla'], blackfisk: ['🐙', 'Bläckfisk'], raket: ['🚀', 'Raket'], boll: ['⚽', 'Boll'], regnbage: ['🌈', 'Regnbåge'], jordgubbe: ['🍓', 'Jordgubbe'], gitarr: ['🎸', 'Gitarr'], stjarna: ['⭐', 'Stjärna'], skoldpadda: ['🐢', 'Sköldpadda'], hatt: ['🎩', 'Hatt'] };
 let spelare = lager.las('spelare') || [], aktiv = null, figur = null;
 const spelarId = t => t.split('.').slice(0, 2).join('.');
@@ -113,16 +115,16 @@ function ritaVem() {
 async function valj(s) {
   if (s.token) { oppnaFor(s.token); return starta(); } // servern saknar stöd för figurkoder
   let v; try { v = await anrop('vem', { las: s.las }); } catch (e) { return visaVem(e.typ === 'token' ? 'Den spelaren är inte kopplad längre. Be en förälder om en ny kod.' : e.message); }
-  Object.assign(s, v); sparaSpelare(); document.body.dataset.tema = s.tema; figur = { s, ny: !v.harKod, forsta: null, val: [], jobbar: false }; $('#figurfel').textContent = ''; ritaFigur(); visa('figur');
+  Object.assign(s, v); sparaSpelare(); document.body.dataset.tema = s.tema; figur = { s, ny: !v.harKod, antal: v.antal || 4, forsta: null, val: [], jobbar: false }; $('#figurer').replaceChildren(); $('#figurfel').textContent = ''; ritaFigur(); visa('figur');
 }
 function ritaFigur() {
-  const { s, ny, forsta, val } = figur; $('#figurnamn').textContent = `Hej ${s.namn}!`;
-  $('#figurtext').textContent = !ny ? 'Tryck på dina fyra figurer i rätt ordning.' : forsta ? 'Tryck samma figurer en gång till.' : 'Välj fyra figurer som blir din hemliga kod. Ordningen är viktig, och samma figur får användas flera gånger.';
-  $('#platser').replaceChildren(...[0, 1, 2, 3].map(i => el('span', { className: val[i] ? 'fylld' : '' }, val[i] ? (ny ? FIGURER[val[i]][0] : '●') : '')));
-  if (!$('#figurer').childElementCount) $('#figurer').replaceChildren(...Object.entries(FIGURER).map(([k, [bild, namn]]) => el('button', { type: 'button', 'aria-label': namn, onclick: () => tryck(k) }, bild)));
+  const { s, ny, forsta, val, antal } = figur; $('#figurnamn').textContent = `Hej ${s.namn}!`;
+  $('#figurtext').textContent = !ny ? `Tryck på dina ${ANTAL[antal]} figurer i rätt ordning.` : forsta ? 'Tryck samma figurer en gång till.' : `Välj ${ANTAL[antal]} figurer som blir din hemliga kod. Ordningen är viktig, och samma figur får användas flera gånger.`;
+  $('#platser').replaceChildren(...Array.from({ length: antal }, (_, i) => el('span', { className: val[i] ? 'fylld' : '' }, val[i] ? (ny ? FIGURER[val[i]][0] : '●') : '')));
+  if (!$('#figurer').childElementCount) $('#figurer').className = antal > 3 ? 'figurer fyra' : 'figurer', $('#figurer').replaceChildren(...Object.entries(FIGURER).filter(([k]) => antal > 3 || !GAMLA.includes(k)).map(([k, [bild, namn]]) => el('button', { type: 'button', 'aria-label': namn, onclick: () => tryck(k) }, bild)));
 }
 async function tryck(k) {
-  const f = figur; if (!f || f.jobbar || f.val.length > 3) return; $('#figurfel').textContent = ''; f.val.push(k); ritaFigur(); if (f.val.length < 4) return;
+  const f = figur; if (!f || f.jobbar || f.val.length >= f.antal) return; $('#figurfel').textContent = ''; f.val.push(k); ritaFigur(); if (f.val.length < f.antal) return;
   f.jobbar = true; await new Promise(r => setTimeout(r, 350));
   const om = t => { f.val = []; f.jobbar = false; $('#figurfel').textContent = t; ritaFigur(); };
   if (f.ny && !f.forsta) { f.forsta = f.val; return om(''); }
