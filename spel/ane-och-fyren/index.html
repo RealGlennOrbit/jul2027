@@ -72,10 +72,10 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .reglage{display:grid;gap:8px;margin:8px 0}.reglage button{display:flex;justify-content:space-between;gap:12px;align-items:center;width:100%;background:#fff;border-radius:14px;padding:10px 16px;border:2px solid #d8c9a5;text-align:left}
 #akt{position:fixed;inset:0;display:grid;place-content:center;text-align:center;z-index:6;pointer-events:none;opacity:0;transition:opacity .5s;text-shadow:0 3px 16px #000}
 #akt h2{font-size:clamp(38px,11vw,68px);color:#ffe9b8}#akt p{font-size:21px}
-#piano{position:fixed;inset:0;z-index:10;background:var(--djup);color:var(--krem);display:grid;grid-template-rows:auto auto minmax(0,1fr) auto auto;padding-bottom:env(safe-area-inset-bottom)}
+#piano,#skriv{position:fixed;inset:0;z-index:10;background:var(--djup);color:var(--krem);display:grid;grid-template-rows:auto auto minmax(0,1fr) auto auto;padding-bottom:env(safe-area-inset-bottom)}
 .ptopp{display:flex;gap:6px;align-items:center;padding:8px 12px}.ptopp h2{flex:1;font-size:24px}.ptopp button,.plat button{background:#ffffff1f;border-radius:99px;padding:6px 14px;font-size:15px;min-height:44px}.ptopp button:last-child{background:var(--massing);color:#1b1405;font-weight:700}
 .plat{display:flex;gap:6px;padding:0 12px 8px;overflow-x:auto}.plat button{flex:none}.plat button[aria-pressed=true]{background:var(--krem);color:var(--black);font-weight:700}
-.blad{background:#fffdf6;color:var(--black);overflow:auto;padding:6px max(10px,calc(50% - 440px))}.blad .ton{cursor:pointer}.blad .klar{color:#8b9896;fill:#8b9896}.blad .nu{color:#c14f3a;fill:#c14f3a;font-weight:700}
+.blad{background:#fffdf6;color:var(--black);overflow:auto;padding:6px max(10px,calc(50% - 440px))}.blad .ton{cursor:pointer}.blad .tom{color:#b3bcb8;fill:#b3bcb8}.blad .tom .tn{display:none}.svart.av{position:absolute;top:0;opacity:.45;pointer-events:none}.blad .klar{color:#8b9896;fill:#8b9896}.blad .nu{color:#c14f3a;fill:#c14f3a;font-weight:700}
 .plage{display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap;padding:6px 12px}.plage>div{display:flex;background:#ffffff1f;border-radius:99px;padding:3px}.plage button{background:none;border-radius:99px;padding:6px 16px;font-size:15px;min-height:42px}.plage button[aria-pressed=true]{background:var(--krem);color:var(--black);font-weight:700}
 .klart{color:#ffd45c;font-weight:700}.klart:empty{display:none}
 .tangenter{position:relative;height:clamp(110px,27vh,230px);margin:0 auto;width:min(100%,900px);touch-action:none}.tangenter,.tangenter *{-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}.tangenter button{position:absolute;top:0;touch-action:none;min-height:0}
@@ -88,6 +88,8 @@ button:disabled{opacity:.55;cursor:default}.reglage.tva{grid-template-columns:re
 #chatt .cform{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end;padding-top:8px}#chatt textarea{font:inherit;border:0;border-radius:14px;padding:11px 14px;resize:none;background:#fffdf6;color:var(--black);width:100%}#chatt .stor{width:auto;font-size:18px}#chatt .kortet .stor{width:100%}#chatt .not{color:#b9c9c6;padding-top:8px}.dold{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.stor.ny{margin-top:10px}
 @media(max-width:520px){.ptopp h2{display:none}.ptopp button{flex:1;padding:6px 8px}.val.tre{grid-template-columns:1fr}.val.tre button{padding:8px 14px}.text{font-size:18px}}
 @media(max-height:480px){.ptopp{padding:3px 10px}.plat{padding-bottom:4px}.plage{padding:2px 12px}.plage button{min-height:36px}.tangenter{height:100px}.blad{padding:2px 10px}.blad svg{height:calc(100vh - 256px);min-height:92px}body{font-size:15px}.val.tre{grid-template-columns:repeat(3,minmax(0,1fr))}.ruta{padding:10px 14px}.text{font-size:16px;min-height:0}.fraga{font-size:18px;margin-bottom:6px}.vidare{margin-top:2px;min-height:44px}#rad{min-height:0;font-size:17px}#bana{height:80px}#knappar button{height:50px}#knappar svg{width:32px;height:32px}.val{gap:5px}.val.replik{grid-template-columns:repeat(3,minmax(0,1fr))}.val button{padding:7px 10px}.meny h1{text-shadow:0 3px 14px #000;font-size:34px}}
+#skriv svg>text{display:none}
+@media(max-height:480px){#skriv{grid-template-columns:auto 1fr;grid-template-rows:auto minmax(0,1fr) auto auto}#skriv>*{grid-column:1/-1}#skriv .plat{grid-area:1/1;padding:3px 10px}#skriv .ptopp{grid-area:1/2;justify-content:flex-end}#skriv h2,#skriv .klart{display:none}#skriv .tangenter{height:84px}#skriv .blad svg{height:calc(100vh - 190px)}}
 @media(max-height:480px){.meny{width:min(100%,640px);grid-template-columns:1fr 1fr}.meny h1,.meny p{display:none}.meny .par{display:contents}.slut{display:flex;align-items:center;gap:20px;width:auto!important}.slut .par{grid-template-columns:200px}.slut .affisch{width:auto;height:calc(100vh - 32px)}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -927,6 +929,11 @@ const NORSK = {
  "Spelsätt": "Spillemåte",
  "Visa tangenterna": "Vis tangentene",
  "Spela fritt": "Spill fritt",
+ "Lyssna": "Lytt", "Avbryt": "Avbryt", "Spara": "Lagre", "Ångra": "Angre", "Börja om": "Begynn på nytt", "Tempo": "Tempo", "Lugn": "Rolig", "Lagom": "Middels", "Snabb": "Rask", "Rytm": "Rytme", "Färdig rytm": "Ferdig rytme", "Min rytm": "Min rytme", "Din melodi": "Melodien din",
+ "Samma som rad {0}": "Samme som linje {0}", "Sång {0}": "Sang {0}", "Ta bort melodin": "Slett melodien", "Skriv egna melodier på pianot:": "Lag egne melodier på pianoet:",
+ "Alla toner är skrivna. Lyssna eller spara.": "Alle tonene er skrevet. Lytt eller lagre.", "Tryck en tangent för varje stavelse.": "Trykk en tangent for hver stavelse.",
+ "Du kan spara när du vill. Rader som saknas får samma melodi som de du har skrivit.": "Du kan lagre når du vil. Linjer som mangler, får samme melodi som de du har skrevet.",
+ "Håll tangenten kort eller länge. Spelet rättar så att takten går jämnt ut när raden är klar.": "Hold tangenten kort eller lenge. Spillet retter takten når linja er ferdig.",
  "Testa ljudet": "Test lyden",
  "Spela en fanfar": "Spill en fanfare",
  "Spelas nu. Hörs inget: höj volymen": "Spilles nå. Hører du ingenting: skru opp lyden",
@@ -1824,7 +1831,7 @@ const Piano = (() => {
   function stangNu() { if (!el || el.hidden) return; stopp(); slappAlla(); el.hidden = true; el.innerHTML = ''; const f = stang; stang = null; f?.(); }
   addEventListener('keydown', e => { if (!el || el.hidden) return; if (e.key === 'Escape') { e.stopImmediatePropagation(); stangNu(); return; } const m = TANGENT[e.code]; if (m && !e.repeat && !e.ctrlKey && !e.metaKey) { e.preventDefault(); if (spelar) stopp(); tryck(e.code, m); } });
   addEventListener('keyup', e => slappUpp(e.code)); addEventListener('blur', slappAlla); addEventListener('pointerup', e => slappUpp(e.pointerId)); addEventListener('pointercancel', e => slappUpp(e.pointerId));
-  return { oppna, stang: stangNu, get oppet() { return !!el && !el.hidden; } };
+  return { oppna, stang: stangNu, ton: ton_, TANGENT, get oppet() { return !!el && !el.hidden; } };
 })();
 </script>
 <script>
@@ -1920,22 +1927,28 @@ Regler:
   function melodi(m, antalRader) { // en rättning kan ge en ny, så det görs om tills inget ändras
     let x = ettVarv(m, antalRader); for (let i = 0; x && i < 12; i++) { const y = ettVarv(x, antalRader); if (JSON.stringify(y) === JSON.stringify(x)) break; x = y; } return x;
   }
-  function ettVarv(m, antalRader) {
-    if (!m || typeof m !== 'object' || !Array.isArray(m.rader)) return null;
-    const moll = m.tonart === 'moll', delar = v => (Array.isArray(v) ? v : String(v ?? '').trim().split(/[\s,]+/)).map(Number), ut = []; let forra = null;
-    for (const rad of m.rader.slice(0, 8)) {
-      let n = delar(rad?.n), r = delar(rad?.r), a = delar(rad?.a);
-      if (n.length < 3 || n.length > 13 || n.length !== r.length || n.some(x => !Number.isInteger(x) || x < -3 || x > 12) || r.some(x => !(x >= 0.25 && x <= 4))) return null;
-      n = n.map(x => { while (x > 9) x -= 7; while (x < 0) x += 7; return x; });
-      if (!moll) n = n.map(x => x === 0 && forra === null ? 1 : x);
+  // Avrundar längderna, får raden att bli åtta slag och delar vid taktstrecket. Ger null om det inte går.
+  function takt(r) {
       r = r.map(x => Math.max(0.5, Math.min(2, Math.round(x * 2) / 2)));
       let sum = r.reduce((x, y) => x + y, 0);
       for (let v = 0; sum !== 8 && v < 40; v++) { if (sum > 8) { const j = r.lastIndexOf(Math.max(...r)); if (r[j] <= 0.5) return null; r[j] -= 0.5; sum -= 0.5; } else { let j = r.length - 1; while (j >= 0 && r[j] >= 2) j--; if (j < 0) return null; r[j] += 0.5; sum += 0.5; } }
       if (sum !== 8) return null;
       // Ingen ton får gå över taktstrecket efter fyra slag
       let b = 0; for (let q = 0; q < r.length; q++) { if (b < 4 && b + r[q] > 4) { const over = b + r[q] - 4; r[q] -= over; let kvar = over; for (let k = q + 1; k < r.length && kvar > 0; k++) { const ta = Math.min(kvar, 2 - r[k]); r[k] += ta; kvar -= ta; } if (kvar > 0) return null; break; } b += r[q]; }
+      return r;
+  }
+  function ettVarv(m, antalRader) {
+    if (!m || typeof m !== 'object' || !Array.isArray(m.rader)) return null;
+    const barn = m.av === 'barn', moll = !barn && m.tonart === 'moll', delar = v => (Array.isArray(v) ? v : String(v ?? '').trim().split(/[\s,]+/)).map(Number), ut = []; let forra = null;
+    for (const rad of m.rader.slice(0, 8)) {
+      let n = delar(rad?.n), r = delar(rad?.r), a = delar(rad?.a);
+      if (n.length < (barn ? 1 : 3) || n.length > 13 || n.length !== r.length || n.some(x => !Number.isInteger(x) || x < -3 || x > 12) || r.some(x => !(x >= 0.25 && x <= 4))) return null;
+      if (barn && n.some(x => x < -2 || x > 10)) return null;
+      if (!barn) n = n.map(x => { while (x > 9) x -= 7; while (x < 0) x += 7; return x; });
+      if (!moll && !barn) n = n.map(x => x === 0 && forra === null ? 1 : x);
+      r = takt(r); if (!r) return null;
       // Stora språng flyttas en oktav
-      for (let q = 0; q < n.length; q++) { const f = q ? n[q - 1] : forra; if (f !== null && Math.abs(n[q] - f) > 7) n[q] += n[q] > f ? -7 : 7; n[q] = Math.max(0, Math.min(9, n[q])); }
+      if (!barn) for (let q = 0; q < n.length; q++) { const f = q ? n[q - 1] : forra; if (f !== null && Math.abs(n[q] - f) > 7) n[q] += n[q] > f ? -7 : 7; n[q] = Math.max(0, Math.min(9, n[q])); }
       // Ett ackord per halv rad. Behåll Claudes om det passar tonerna, annars tas det som passar bäst.
       const ack = [0, 4].map((fran, h) => {
         let p = 0; const med = n.map((x, q) => { const s = p; p += r[q]; return { x, s, l: r[q] }; }).filter(o => o.s >= fran && o.s < fran + 4), har = g => med.some(o => o.x === g), steg = x => ((x - 1) % 7 + 7) % 7;
@@ -1944,9 +1957,10 @@ Regler:
       });
       ut.push({ n, r, a: ack }); forra = n[n.length - 1];
     }
-    if (ut.length < Math.min(4, antalRader) || new Set(ut.flatMap(x => x.n)).size < 4) return null;
-    const sist = ut[ut.length - 1], q = sist.n.length - 1; if (![1, 3, 5, 8].includes(sist.n[q])) sist.n[q] = sist.n[q] >= 6 ? 8 : 1; sist.a[1] = 1; // sången ska sluta hemma
-    return { tonart: moll ? 'moll' : 'dur', tempo: Math.max(70, Math.min(138, Math.round(+m.tempo || 100))), rader: ut.map(x => ({ n: x.n.join(' '), r: x.r.join(' '), a: x.a })) };
+    if (barn && ut.length) { const s = ut[ut.length - 1], t = ((s.n[s.n.length - 1] - 1) % 7 + 7) % 7; if ([0, 2, 4].includes(t)) s.a[1] = 1; else if (t === 5) s.a[1] = 6; }
+    else if (ut.length < Math.min(4, antalRader) || new Set(ut.flatMap(x => x.n)).size < 4) return null;
+    const sist = ut[ut.length - 1], q = sist.n.length - 1; if (!barn) { if (![1, 3, 5, 8].includes(sist.n[q])) sist.n[q] = sist.n[q] >= 6 ? 8 : 1; sist.a[1] = 1; } // sången ska sluta hemma
+    return { ...(barn ? { av: 'barn' } : {}), tonart: moll ? 'moll' : 'dur', tempo: Math.max(70, Math.min(138, Math.round(+m.tempo || 100))), rader: ut.map(x => ({ n: x.n.join(' '), r: x.r.join(' '), a: x.a })) };
   }
 
   // ---------- Vägen till Claude ----------
@@ -1962,7 +1976,73 @@ Regler:
     const inp = `${mall(sprak)}\n\n${nuvarande ? `Musikalen som den ser ut nu:\n${JSON.stringify(nuvarande)}\n\n` : ''}${hist ? `Chatten hittills:\n${hist}\n\n` : ''}Barnets nya meddelande:\n${text}`;
     const s = await sample(inp, { signal, cache: false, onText: ({ text }) => steg?.(text.length) }), j = s.truncated ? null : tolka(s.text); if (!j) throw new Error('fel'); return j;
   }
-  return { kan, fraga, lat, melodi, kolla, tolka, mall, stavelser, KULISSER };
+  return { kan, fraga, lat, passa, takt, melodi, kolla, tolka, mall, stavelser, KULISSER };
+})();
+</script>
+<script>
+// SKRIV: spelaren gör en egen melodi på pianot till en sång i en musikal som hen har skapat. En ton per stavelse, bara vita tangenter.
+const Skriv = (() => {
+  const LAG = 55, HOG = 76, GRUND = [0, 2, 4, 5, 7, 9, 11], TEMPO = [['Lugn', 84], ['Lagom', 104], ['Snabb', 126]];
+  const grad = m => { const i = GRUND.indexOf(((m - 60) % 12 + 12) % 12); return i < 0 ? null : i + 1 + 7 * Math.floor((m - 60) / 12); };
+  let el = null, lat, rader, nu, tempo, rytm, klar, spelar = null, uppe = null; const nere = new Map();
+  const $ = s => el.querySelector(s), forra = r => rader.slice(0, r).reduce((a, x) => a + x.n.length, 0);
+  const plats = () => { let i = nu; for (let r = 0; r < rader.length; r++) { if (i < rader[r].n.length) return [r, i]; i -= rader[r].n.length; } return [rader.length, 0]; };
+  const antal = () => forra(rader.length), fylld = r => r.n.every(x => x !== null);
+  // Utkastet som en låt. Toner som inte är skrivna än visas gråa.
+  const utkast = () => ({ ...lat, bpm: tempo, grundton: 60, moll: false, trummor: tempo >= 108, rader: rader.map(r => ({ ...r, n: r.n.map(x => x ?? 5).join(' '), r: r.r.join(' ') })) });
+  function rita() {
+    const smal = innerWidth < 640, b = $('.blad'), y = b.scrollTop; Noter.satt({ skriv: utkast() });
+    b.innerHTML = rader.map((_, i) => smal ? `<div>${Noter.bild('skriv', i, Sprak.nu, 0, 340)}</div><div>${Noter.bild('skriv', i, Sprak.nu, 1, 340)}</div>` : `<div>${Noter.bild('skriv', i, Sprak.nu)}</div>`).join(''); b.scrollTop = y;
+    const allt = rader.flatMap(r => r.n); b.querySelectorAll('.ton').forEach(e => { const i = +e.dataset.nr; e.classList.toggle('tom', allt[i] === null); e.classList.toggle('nu', i === nu); });
+    const [r, i] = plats(), kn = $('[data-s=lika]'), kalla = r - 2; kn.hidden = !(r < rader.length && i === 0 && kalla >= 0 && fylld(rader[kalla])); kn.textContent = T('Samma som rad {0}', kalla + 1);
+    $('[data-s=klar]').disabled = !rader.some(fylld); $('[data-s=angra]').disabled = nu === 0;
+    $('.klart').textContent = nu >= antal() ? T('Alla toner är skrivna. Lyssna eller spara.') : rader.some(fylld) ? T('Du kan spara när du vill. Rader som saknas får samma melodi som de du har skrivit.') : T('Tryck en tangent för varje stavelse.');
+    el.querySelectorAll('[data-t]').forEach(k => k.setAttribute('aria-pressed', +k.dataset.t === tempo)); el.querySelectorAll('[data-r]').forEach(k => k.setAttribute('aria-pressed', !!k.dataset.r === rytm));
+    const rad = b.querySelector(`.ton[data-nr="${Math.min(nu, antal() - 1)}"]`)?.closest('svg')?.parentElement; if (rad) { const m = rad.offsetTop - b.offsetTop - 4; if (Math.abs(b.scrollTop - m) > 2) b.scrollTo({ top: m }); }
+  }
+  // En hel rad med egen rytm: tiden varje tangent hölls inne avrundas, och raden rättas så att takten går jämnt ut
+  function rattaRytm(r) { const x = rader[r]; if (!rytm || !fylld(x) || x.hall.some(h => h === null)) return; const l = Skapa.takt(x.hall.map(h => Math.max(0.5, Math.min(2, Math.round(h / (60000 / tempo) * 2) / 2)))); if (l) x.r = l; x.hall.fill(null); rita(); }
+  function tryck(vem, m) {
+    slapp(vem); const g = grad(m); if (g === null) return; stopp(); const slut = Piano.ton(m), [r, i] = plats(); el.querySelector(`[data-m="${m}"]`)?.classList.add('ner'); nere.set(vem, { m, slut, r, i, t: performance.now() });
+    if (r < rader.length) { rader[r].n[i] = g; rader[r].hall[i] = null; nu++; rita(); }
+  }
+  function slapp(vem) { const n = nere.get(vem); if (!n) return; nere.delete(vem); n.slut(); if (el) el.querySelector(`[data-m="${n.m}"]`)?.classList.remove('ner'); if (rader[n.r]) { rader[n.r].hall[n.i] = performance.now() - n.t; rattaRytm(n.r); } }
+  function stopp() { if (!spelar) return; clearTimeout(spelar); spelar = null; $('[data-s=lyssna]').textContent = T('Lyssna'); el.querySelectorAll('.klar').forEach(e => e.classList.remove('klar')); }
+  function lyssna() {
+    if (spelar) { stopp(); return; } const toner = Noter.toner('skriv', Sprak.nu), allt = rader.flatMap(r => r.n); let i = 0; $('[data-s=lyssna]').textContent = T('Stoppa');
+    const nasta = () => { while (i < toner.length && allt[i] === null) i++; const t = toner[i]; if (!t) { stopp(); return; } const l = t.l * 60000 / tempo, slut = Piano.ton(t.m); setTimeout(slut, l * 0.92); el.querySelector(`.ton[data-nr="${i}"]`)?.classList.add('klar'); el.querySelector(`.ton[data-nr="${i}"]`)?.closest('div')?.scrollIntoView({ block: 'nearest' }); i++; spelar = setTimeout(nasta, l); }; spelar = 1; nasta();
+  }
+  // Rader som saknas får samma toner som de rader som finns, anpassade till sin text
+  function fyll() {
+    const hela = rader.filter(fylld), ut = [];
+    rader.forEach((r, i) => { if (fylld(r)) { ut.push(r); return; } const k = ut[i - 4] || ut[i - 2] || hela[0], [n, l] = Skapa.passa(k.n, k.r, r.n.length); ut.push(n.length === r.n.length ? { n: r.n.map((x, q) => x ?? n[q]), r: l } : { n: r.n.map((x, q) => x ?? k.n[q % k.n.length]), r: r.r }); });
+    return ut;
+  }
+  function stang(v) { stopp(); [...nere.keys()].forEach(slapp); const k = klar; el.remove(); el = null; Noter.satt({}); k(v); }
+  // l = sången (namn, melodi, rader och eventuellt egen). Ger den nya melodin eller null.
+  function oppna(l) {
+    return new Promise(ja => {
+      klar = ja; document.activeElement?.blur?.(); const gammal = l.egen?.av === 'barn'; lat = Skapa.lat(gammal ? l : { ...l, egen: undefined });
+      rader = lat.rader.map(r => { const n = r.n.split(' ').map(Number); return { ...r, r: r.r.split(' ').map(Number), n: gammal ? n : n.map(() => null), hall: n.map(() => null) }; });
+      tempo = gammal ? TEMPO.reduce((a, b) => Math.abs(b[1] - l.egen.tempo) < Math.abs(a[1] - l.egen.tempo) ? b : a)[1] : l.melodi === 'minns' ? 84 : l.melodi === 'skarva' ? 104 : 126; rytm = false; nu = gammal ? antal() : 0;
+      const vita = []; for (let m = LAG; m <= HOG; m++) if (grad(m) !== null) vita.push(m); const b = 100 / vita.length;
+      el = document.createElement('div'); el.id = 'skriv'; el.innerHTML = `<div class="ptopp"><h2>${l.namn || T('Din melodi')}</h2><button data-s="lyssna">${T('Lyssna')}</button><button data-s="x">${T('Avbryt')}</button><button data-s="klar">${T('Spara')}</button></div>
+        <div class="plat"><button data-s="angra">${T('Ångra')}</button><button data-s="om">${T('Börja om')}</button><button data-s="lika" hidden></button></div><div class="blad"></div>
+        <div class="plage"><div role="group" aria-label="${T('Tempo')}">${TEMPO.map(([n, t]) => `<button data-t="${t}">${T(n)}</button>`).join('')}</div><div role="group" aria-label="${T('Rytm')}"><button data-r="">${T('Färdig rytm')}</button><button data-r="1">${T('Min rytm')}</button></div><p class="klart" aria-live="polite"></p></div>
+        <div class="tangenter">${vita.map((m, i) => `<button class="vit" data-m="${m}" style="left:${i * b}%;width:${b}%">${Noter.namn(m)}</button>`).join('')}${vita.map((m, i) => grad(m + 1) === null && m + 1 < HOG ? `<span class="svart av" style="left:${(i + 1) * b - b * 0.31}%;width:${b * 0.62}%"></span>` : '').join('')}</div>`;
+      document.body.append(el);
+      const gor = { lyssna, x: () => stang(null), klar: () => { stopp(); stang({ av: 'barn', tonart: 'dur', tempo, rader: fyll().map(r => ({ n: r.n.join(' '), r: r.r.join(' '), a: [] })) }); },
+        angra: () => { stopp(); if (!nu) return; nu--; const [r, i] = plats(); rader[r].n[i] = null; rader[r].hall[i] = null; rita(); },
+        om: () => { stopp(); rader.forEach(r => { r.n.fill(null); r.hall.fill(null); }); nu = 0; rita(); },
+        lika: () => { stopp(); const [r] = plats(), k = rader[r - 2], [n, l] = Skapa.passa(k.n, k.r, rader[r].n.length); rader[r].n = n.length === rader[r].n.length ? n : rader[r].n.map((_, q) => k.n[q % k.n.length]); if (n.length === l.length && n.length === rader[r].r.length) rader[r].r = l; nu = forra(r + 1); rita(); } };
+      el.querySelectorAll('[data-s]').forEach(k => k.onclick = () => gor[k.dataset.s]()); el.querySelectorAll('[data-t]').forEach(k => k.onclick = () => { stopp(); tempo = +k.dataset.t; rita(); }); el.querySelectorAll('[data-r]').forEach(k => k.onclick = () => { rytm = !!k.dataset.r; rita(); if (rytm) $('.klart').textContent = T('Håll tangenten kort eller länge. Spelet rättar så att takten går jämnt ut när raden är klar.'); });
+      $('.blad').onclick = e => { const g = e.target.closest('.ton'); if (g) { stopp(); nu = +g.dataset.nr; rita(); } }; // tryck på en not för att spela om den
+      const t = $('.tangenter'); t.onpointerdown = e => { const k = e.target.closest('[data-m]'); if (!k) return; e.preventDefault(); tryck(e.pointerId, +k.dataset.m); }; t.oncontextmenu = e => e.preventDefault(); rita();
+    });
+  }
+  addEventListener('keydown', e => { if (!el) return; if (e.key === 'Escape') { e.stopImmediatePropagation(); stang(null); return; } if (e.key === 'Backspace') { e.preventDefault(); $('[data-s=angra]').click(); return; } const m = Piano.TANGENT[e.code]; if (m && grad(m) !== null && !e.repeat && !e.ctrlKey && !e.metaKey) { e.preventDefault(); tryck(e.code, m); } });
+  addEventListener('keyup', e => slapp(e.code)); for (const h of ['pointerup', 'pointercancel']) addEventListener(h, e => slapp(e.pointerId)); addEventListener('blur', () => [...nere.keys()].forEach(slapp));
+  return { oppna, get oppet() { return !!el; } };
 })();
 </script>
 <script>
@@ -2367,7 +2447,12 @@ const Spel = (() => {
       const log = e.querySelector('.clogg'), f = e.querySelector('.cform'), t = $('ctext');
       const bubbla = (vem, text) => { const p = document.createElement('p'); p.className = 'cb ' + vem; p.textContent = text; log.append(p); log.scrollTop = log.scrollHeight; return p; };
       const knapp = (text, fn, k = 'liten') => { const b = document.createElement('button'); b.type = 'button'; b.className = k; b.textContent = text; b.onclick = fn; return b; };
-      const kort = m => { const d = document.createElement('div'); d.className = 'cb kortet'; const h = document.createElement('strong'); h.textContent = m.data.titel; const s = document.createElement('span'); s.textContent = [m.data.hjalte, ...m.data.roller.map(r => r.namn)].join(', '); d.append(h, s, knapp(T('Spela musikalen'), () => stang({ spela: m.id }), 'stor')); log.append(d); log.scrollTop = log.scrollHeight; };
+      const kort = m => { const d = document.createElement('div'); d.className = 'cb kortet'; const h = document.createElement('strong'); h.textContent = m.data.titel; const s = document.createElement('span'); s.textContent = [m.data.hjalte, ...m.data.roller.map(r => r.namn)].join(', '); d.append(h, s, knapp(T('Spela musikalen'), () => stang({ spela: m.id }), 'stor'));
+        const med = m.data.akter.filter(a => a.lat); if (med.length) { const p = document.createElement('span'); p.textContent = T('Skriv egna melodier på pianot:'); d.append(p); }
+        med.forEach((a, i) => { const r = document.createElement('div'); r.className = 'crad'; const egen = a.lat.egen?.av === 'barn', namn = a.lat.namn || T('Sång {0}', i + 1);
+          r.append(knapp(`${egen ? '♫ ' : ''}${namn}`, async () => { const ny = await Skriv.oppna({ ...a.lat, namn }); const e = ny && Skapa.melodi(ny, a.lat.rader.length); if (!e) return; a.lat.egen = e; spara(); d.remove(); kort(m); }));
+          if (egen) r.append(knapp(T('Ta bort melodin'), ev => { const b = ev.target; if (!b.dataset.s) { b.dataset.s = 1; b.textContent = T('Säker?'); return; } delete a.lat.egen; spara(); d.remove(); kort(m); })); d.append(r); });
+        log.append(d); log.scrollTop = log.scrollHeight; };
       bubbla('claude', nu ? T('Vad vill du ändra i {0}?', nu.data.titel) : T('Hej! Jag är Musikalbyggaren, en AI. Vad ska din musikal handla om? Berätta gärna var den utspelar sig, vem som har huvudrollen och vad som går snett. Vill du att jag hittar på en ny melodi till en låt, så säg till.'));
       logg_.forEach(c => bubbla(c.vem, c.text)); if (nu) kort(nu);
       if (!nu && S.musikaler.length) { const d = document.createElement('div'); d.className = 'cb kortet'; const h = document.createElement('strong'); h.textContent = T('Dina musikaler'); d.append(h); S.musikaler.forEach(m => { const r = document.createElement('div'); r.className = 'crad'; const las = m.sid && window.portal?.sparrade?.includes(m.sid), namn = knapp(las ? `${m.data.titel}: ${T('Spärrad av en förälder')}` : m.data.titel, () => stang({ spela: m.id })); namn.disabled = !!las; r.append(namn, ...(las ? [] : [knapp(T('Ändra'), () => stang({ chatt: m.id }))]), knapp(T('Ta bort'), ev => { const b = ev.target; if (!b.dataset.s) { b.dataset.s = 1; b.textContent = T('Säker?'); return; } S.musikaler = S.musikaler.filter(x => x.id !== m.id); delete chattar[m.id]; spara(); r.remove(); })); d.append(r); }); log.append(d); }
@@ -2377,7 +2462,7 @@ const Spel = (() => {
           const s = await Skapa.fraga(text, logg_, S.sprak, nu?.data || null, n => { v.textContent = n > 200 ? T('Skriver repliker och sånger …') : T('Funderar …'); }, denna.signal, nu?.sid); if (e.hidden) return;
           logg_.push({ vem: 'barn', text }, { vem: 'claude', text: s.svar }); v.textContent = s.svar || T('Klart!'); v.classList.remove('jobbar');
           if (s.musikal) {
-            if (nu) { nu.data = s.musikal; if (s.sid) nu.sid = s.sid; } else { if (S.musikaler.length >= 5) { bubbla('claude', T('Du har redan fem musikaler. Ta bort en för att spara en ny.')); return; } nu = { id: 'm' + Date.now().toString(36), data: s.musikal, ...(s.sid ? { sid: s.sid } : {}) }; S.musikaler.push(nu); chattar[nu.id] = logg_; delete chattar.ny; }
+            if (nu) { s.musikal.akter.forEach((a, i) => { const e = nu.data.akter[i]?.lat?.egen; if (a.lat && e?.av === 'barn') a.lat.egen = e; }); /* melodier som spelaren själv har skrivit behålls */ nu.data = s.musikal; if (s.sid) nu.sid = s.sid; } else { if (S.musikaler.length >= 5) { bubbla('claude', T('Du har redan fem musikaler. Ta bort en för att spara en ny.')); return; } nu = { id: 'm' + Date.now().toString(36), data: s.musikal, ...(s.sid ? { sid: s.sid } : {}) }; S.musikaler.push(nu); chattar[nu.id] = logg_; delete chattar.ny; }
             if (JSON.stringify(S).length > 52000) bubbla('claude', T('Det är nästan fullt. Ta bort en gammal musikal innan du bygger fler.')); if (s.tappade) bubbla('claude', T('En av melodierna gick inte att spela, så den låten har en av spelets melodier. Be om en ny melodi om du vill försöka igen.')); spara(); kort(nu);
           }
         } catch (x) { if (e.hidden || denna.signal.aborted) return; v.classList.remove('jobbar'); v.textContent = x?.code === 'rate_limited' ? T('Det går inte att bygga mer just nu. Försök igen senare.') : x?.visa || T('Det blev fel när musikalen skulle skrivas. Försök igen.'); t.value ||= text; }
