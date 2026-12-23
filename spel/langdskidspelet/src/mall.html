@@ -11,6 +11,7 @@
 </head>
 <body>
 <canvas id="duk" aria-label="Skidloppet i 3D"></canvas>
+<div id="fartlinjer" aria-hidden="true"></div><div id="stumskugga" aria-hidden="true"></div>
 <div id="namnlager" aria-hidden="true"></div>
 
 <div id="hud" hidden>
@@ -27,6 +28,7 @@
   <div id="stort" role="status"></div>
   <div id="omdome"></div>
   <div id="tips"></div>
+  <div id="coachbubbla" role="status" hidden><b id="coachtid"></b><span id="coachrad"></span></div>
   <button class="stav" id="vknapp" aria-label="Vänster stavtag"><svg viewBox="0 0 120 120"><circle class="mal" cx="60" cy="60" r="40"/><circle class="ring" cx="60" cy="60" r="40"/><path d="M70 40 48 60l22 20"/></svg><span>Vänster</span></button>
   <button class="stav" id="hknapp" aria-label="Höger stavtag"><svg viewBox="0 0 120 120"><circle class="mal" cx="60" cy="60" r="40"/><circle class="ring" cx="60" cy="60" r="40"/><path d="M50 40l22 20-22 20"/></svg><span>Höger</span></button>
   <div id="spar"><button id="spv" aria-label="Byt spår åt vänster">◀</button><span>Spår</span><button id="sph" aria-label="Byt spår åt höger">▶</button></div>
@@ -61,7 +63,7 @@
     <li><b>Uppför</b> går takten fortare. <b>Nedför</b> håller du in båda knapparna och vilar.</li>
     <li><b>Byt spår</b> genom att svepa åt sidan eller med pilarna. På dator använder du A och D.</li>
     <li><b>Drick</b> i spåret längst till höger efter första backen.</li>
-    <li><b>Följ coachen</b> före andra backen, så sparar du ork.</li>
+    <li><b>Coachen</b> ropar placering, sekunder och tips. Följ takten före andra backen, så sparar du ork.</li>
     <li><b>Handla i skidboden.</b> Medaljerna ger poäng till bättre skidor, belag och valla.</li>
     <li><b>Lägg dig bakom</b> en annan åkare för att slippa vinden. Men kör inte på! Efter tre krockar tätt inpå varandra ramlar du.</li>
   </ul>

@@ -20,14 +20,16 @@ const REGLER = {
   fysik: { effekt: 5.5, luft: 0.0047, friktion: 0.15, uppforsFaktor: 0.5, nedforsFaktor: 0.78, fartstallning: 0.68, ryggLuft: 0.82 },
   rytm: { platt: 0.66, uppfor: 0.46, perfekt: 0.15, bra: 0.36, forlatande: 1.15, skateLangre: 1.06 },
   // Spurt: snabbare takt än den ideala ger mer kraft men också mjölksyra. fran och till är andelar av den ideala takten; snabbare än "till" blir bara hets.
-  spurt: { fran: 0.82, till: 0.45, kraft: 1.15, syra: 3, syraPerSteg: 11, ork: 0.3 },
-  ork: { start: 100, platt: 0.42, uppfor: 1.5, vila: 2.0, tomEffekt: 0.84, syraPerFelslag: 7.5, syraVila: 5.5, stumTid: 3.5, stumEffekt: 0.4, medCoach: 0.35 },
+  spurt: { fran: 0.82, till: 0.45, bas: 1.18, kraft: 2.2, syra: 4, syraPerSteg: 10, ork: 0.3 },
+  ork: { start: 100, platt: 0.42, uppfor: 1.5, vila: 2.0, tomEffekt: 0.84, syraPerFelslag: 7.5, syraVila: 5.5, stumTid: 3.5, stumEffekt: 0.25, stumBroms: 0.3, medCoach: 0.35 },
   teknik: {
     skate:     { namn: 'Skate',     text: 'Snabb på platten, tung uppför', platt: 1.06, uppfor: 0.98, orkUppfor: 1.35, hart: 1.03, nysno: 0.95 },
     klassiskt: { namn: 'Klassiskt', text: 'Stark uppför, sparar ork',      platt: 0.99, uppfor: 1.05, orkUppfor: 1.0,  hart: 1.0,  nysno: 1.03 }
   },
   // Krockar: efter "antal" krockar ramlar spelaren. En krock glöms efter "glom" sekunder. "small" är hur mycket fortare (m/s) man måste komma ikapp för att det ska räknas.
   krock: { pa: true, antal: 3, glom: 14, small: 0.5, ligger: 2.2, skydd: 4, ork: 6 },
+  // Motståndarnas tempo går i vågor, olika för var och en. vag är hur stora svängningarna är, dagsform hur olika starka de är för dagen.
+  tempo: { vag: 0.26, langd: [220, 360], dagsform: [0.94, 1.035] },
   svarighet: { start: 5, min: -3, max: 13, lagst: 0.58, perNiva: 0.041, sekunderPerNiva: 3, storstaSteg: 3, senareSteg: 1, minstaSteg: 0.5, loppform: 0.018, lastNiva: null },
   harfarg: 0x7a4a22, // tofsens färg, samma för alla
   startfalt: { legend: 1, svensk: 4, utland: 1 },
@@ -422,7 +424,7 @@ class Figur {
 const _h = new V3(), _k = new V3(), _s = new V3(), _t = new V3();
 
 /* ---------- Loppet ---------- */
-let lage = 'meny', lopp = null, spelare = null, akare = [], coach = null, coachsyns = false;
+let lage = 'meny', lopp = null, spelare = null, akare = [], coach = null, coachsyns = null;
 let fore = Math.random() < .5 ? 'hart' : 'nysno';
 function valjStartfalt() {
   let val, n = 0; const F = REGLER.startfalt;
@@ -437,25 +439,70 @@ function nyttLopp() {
   varld.yta.material = varld.ytmat[sparat.teknik]; sattLjus(sparat.ljus === 'kvall', fore === 'nysno');
   const falt = valjStartfalt(); sparat.senaste = falt.map(a => a.namn);
   const platser = [[0, 1], [0, 0], [0, 2], [0, 3], [-3.4, 0], [-3.4, 2], [-3.4, 3]];
-  const ny = (data, i) => { const [s, sp] = platser[i]; return { data, s, spar: sp, d: REGLER.bana.spar[sp], v: 0, sida: i % 2 ? 1 : -1, sedan: 0, takt: .6, mal: null, bytt: 0, stum: 0, huk: false, dagsform: slump(.965, 1.035), figur: new Figur(data.drakt, data.skidfarg, data.belag, data.tofs) }; };
+  const ny = (data, i) => { const [s, sp] = platser[i]; return { data, s, spar: sp, d: REGLER.bana.spar[sp], v: 0, sida: i % 2 ? 1 : -1, sedan: 0, takt: .6, mal: null, bytt: 0, stum: 0, huk: false, dagsform: slump(...REGLER.tempo.dagsform), vag: [slump(...REGLER.tempo.langd), slump(0, 6.28), slump(0, 6.28)], tempo: 1, pass: [], figur: new Figur(data.drakt, data.skidfarg, data.belag, data.tofs) }; };
   spelare = ny({ namn: 'Du', drakt: sparat.drakt, skidfarg: REGLER.material[sparat.material].farg, belag: sparat.belag }, 0);
   const mt = REGLER.material[sparat.material], be = REGLER.belag[sparat.belag], va = REGLER.valla[sparat.valla]; spelare.skida = { kraft: mt.kraft, ork: mt.ork, faste: be.faste, glid: be.glid * (va[fore] || 1), nedfor: va.nedfor || 1 };
   if (sparat.burkar[sparat.valla] > 0) { sparat.burkar[sparat.valla]--; spara(); }
-  Object.assign(spelare, { jag: true, ork: REGLER.ork.start, syra: 0, effekt: 0, rytmkval: 0, slag: 0, bra: 0, fel: 0, iSidospar: false, krockar: 0, krocktid: 0, vingel: 0, ramlar: 0, skydd: 0, fall: 0, fallsida: 1 });
+  Object.assign(spelare, { jag: true, ork: REGLER.ork.start, syra: 0, effekt: 0, rytmkval: 0, slag: 0, bra: 0, fel: 0, iSidospar: false, krockar: 0, krocktid: 0, vingel: 0, spurtar: 0, spurtkansla: 0, stumkansla: 0, ramlar: 0, skydd: 0, fall: 0, fallsida: 1 });
   akare = [spelare, ...falt.map((d, i) => ny(Object.assign({ skidfarg: 0x20262b }, d), i + 1))];
   coach = new Figur('coach', 0xffffff); coach.g.visible = false;
   // Medaljer: varannan plats byter spår så att man måste välja väg
   const mynt = [], typer = blanda(Object.entries(REGLER.bana.antalMedaljer).flatMap(([k, n]) => Array(n).fill(k))); let forra = 1;
   typer.forEach((typ, i) => { const s = bland(105, LANGD - 38, (i + .5) / typer.length) + slump(-14, 14), v = REGLER.bana.vatska; let sp; do sp = Math.random() * 4 | 0; while (sp === forra); forra = sp; if (s > v.fran - 10 && s < v.till + 5) sp = Math.min(sp, 1);
     const mesh = new THREE.Mesh(varld.mynt[typ], varld.myntmat); punkt(s, REGLER.bana.spar[sp], mesh.position); mesh.position.y += .95; scen.add(mesh); mynt.push({ typ, s, sp, mesh, tagen: false }); });
-  varld.mugg.visible = true; coachsyns = false;
-  lopp = { t: -3.6, mynt, tagna: { guld: 0, silver: 0, brons: 0 }, teknik: sparat.teknik, fore, niva: nivan(), form: 1 + slump(-1, 1) * REGLER.svarighet.loppform, drack: false, tips: '', tipstid: 0, klar: false, efter: 0, sist: 9, visat: {} };
+  varld.mugg.visible = true; coachsyns = null;
+  lopp = { t: -3.6, mynt, tagna: { guld: 0, silver: 0, brons: 0 }, teknik: sparat.teknik, fore, niva: nivan(), form: 1 + slump(-1, 1) * REGLER.svarighet.loppform, drack: false, tips: '', tipstid: 0, klar: false, efter: 0, sist: 9, visat: {}, ropTill: 0, senastRop: 0, ropPlats: 0, nyPlats: 0, nyTid: 0 }; $('coachbubbla').hidden = true;
   akare.forEach(placera); kamera(1, true); uppdateraNamn();
 }
 function idealTakt(a) { const l = klam((lutning(a.s) - .01) / .11, 0, 1), R = REGLER.rytm; return bland(R.platt, R.uppfor, l) * (lopp.teknik === 'skate' ? R.skateLangre : 1); }
 const iVatska = s => s > REGLER.bana.vatska.fran && s < REGLER.bana.vatska.till;
 const iCoach = s => s > REGLER.bana.coach.fran && s < REGLER.bana.coach.till;
 const nedfor = s => lutning(s) < -.045;
+
+/* ---------- Coachen ---------- */
+/** Coachen åker bara med på REGLER.bana.coach. På de här andelarna av banan, och inför spurten, kommer ett kort rop utan figur. */
+const coachrop = () => [LANGD * .19, LANGD * .7, LANGD - 190].filter(s => s < REGLER.bana.coach.fran - 60 || s > REGLER.bana.coach.till + 40);
+/** Sekunder mellan två åkare, mätt där den som ligger efter var senast. */
+function lucka(efter, fore) { for (let k = Math.max(0, efter.s) / 10 | 0; k >= 0; k--) if (efter.pass[k] !== undefined && fore.pass[k] !== undefined) return Math.max(0, efter.pass[k] - fore.pass[k]); return 0; }
+const efternamn = b => b.data.namn.split(' ').pop(), sekunder = x => x.toFixed(1).replace('.', ',') + ' s';
+/** Placering och avstånd till den närmaste, och till täten om den är en annan. */
+function sekundering() {
+  const o = ordning(), i = o.indexOf(spelare), nara = .15;
+  if (i === 0) { const t = lucka(o[1], spelare); return t < nara ? `Du leder! ${efternamn(o[1])} är precis bakom.` : `Du leder! ${sekunder(t)} före ${efternamn(o[1])}.`; }
+  const t = lucka(spelare, o[i - 1]); return `Du är ${ordningstal(i + 1)}` + (t < nara ? `, precis bakom ${efternamn(o[i - 1])}.` : `. ${sekunder(t)} upp till ${efternamn(o[i - 1])}.`) + (i > 1 ? ` ${sekunder(lucka(spelare, o[0]))} till täten.` : '');
+}
+/** Vilket spår som är fritt om någon ligger i vägen. */
+function frittSpar() {
+  const a = spelare, i_vagen = (n, bak, fram) => akare.some(b => b !== a && b.spar === n && b.s - a.s > bak && b.s - a.s < fram); if (a.spar > 3 || !i_vagen(a.spar, 0, 14)) return '';
+  const h = a.spar < 3 && !i_vagen(a.spar + 1, -3, 14), v = a.spar > 0 && !i_vagen(a.spar - 1, -3, 14); return h || v ? `Spåret till ${h ? 'höger' : 'vänster'} är fritt.` : '';
+}
+/** Rådet efter tid och placering väljs efter läget i loppet. Det viktigaste kommer först. */
+function coachrad(str) {
+  const a = spelare, o = ordning(), i = o.indexOf(a), kvar = LANGD - a.s, V = REGLER.bana.vatska, f = i ? o[i - 1] : null, spar = frittSpar(), topp = REGLER.bana.toppar.find(t => t > a.s + 30 && t - a.s < 170);
+  const tat = i ? lucka(a, o[0]) : 0, tar = i > 0 && lopp.tat !== undefined && lopp.tat - tat > .4; lopp.tat = tat;
+  if (a.stum > 0 || a.syra > 65) return 'Ta det lugnt tills mjölksyran släpper.';
+  if (kvar < 270) return a.ork > 12 ? 'Nu spurtar du ända in i mål!' : 'Håll takten hela vägen in!';
+  if (str) return 'Följ min takt, så sparar du ork.';
+  if (f && f.s - a.s < 16 && f.tempo < .93) return `${efternamn(f)} tröttnar. ${spar || 'Kör om!'}`;
+  if (V.mugg > a.s && V.mugg - a.s < 330 && a.ork < 70 && !lopp.drack) return 'Drick snart. Vätskan står till höger.';
+  if (spar) return spar + ' Kör om!';
+  if (a.ork < 30) return 'Lägg dig bakom någon och spara ork.';
+  if (topp) return 'Backe på gång. Korta stegen och öka takten.';
+  if (tar) return 'Du tar in på täten!';
+  if (i === 0 && lucka(o[1], a) > 3) return 'Fin lucka! Håll din takt.';
+  if (a.syra < 30 && a.ork > 50) return 'Du är stark. Våga spurta!';
+  return 'Bra takt. Fortsätt så!';
+}
+function coachsager(str, sek) { satt_('coachtid', sekundering()); satt_('coachrad', coachrad(str)); $('coachbubbla').hidden = false; $('coachbubbla').classList.toggle('rop', !str); lopp.ropTill = lopp.t + sek; lopp.senastRop = lopp.t; lopp.ropPlats = ordning().indexOf(spelare); }
+/** Coachen ropar också när placeringen har ändrats och hållit i sig, men inte för ofta. */
+function coachkoll(nu) {
+  const L = lopp, kor = L.t > 0 && spelare.mal === null; if (!kor) { $('coachbubbla').hidden = true; return; }
+  if (nu) { if (L.t > L.ropTill) coachsager(nu, 4); return; }
+  if (!$('coachbubbla').hidden && L.t > L.ropTill) $('coachbubbla').hidden = true;
+  const plats = coachrop().findIndex(s => spelare.s >= s && spelare.s < s + 25); if (plats >= 0 && !L.visat['rop' + plats]) { L.visat['rop' + plats] = 1; coachsager(null, 4.5); return; }
+  const p = ordning().indexOf(spelare); if (p !== L.nyPlats) { L.nyPlats = p; L.nyTid = L.t; }
+  if (L.t > 14 && p !== L.ropPlats && L.t - L.nyTid > 1 && L.t - L.senastRop > 11 && !(spelare.ramlar > 0) && ![REGLER.bana.coach.fran, ...coachrop()].some(s => s > spelare.s && s - spelare.s < 60)) coachsager(null, 3.8);
+}
 
 function krock(sida) {
   const a = spelare, K = REGLER.krock; if (!K.pa || a.ramlar > 0 || a.skydd > 0 || a.mal !== null) return;
@@ -471,7 +518,7 @@ function tryck(sida) { // sida: +1 vänster, -1 höger
   if (a.slag === 0) { q = 1; }
   else if (sida === a.sida) { q = .35; a.syra += 2; text = 'Andra sidan!'; a.fel++; }
   else if (e < REGLER.rytm.perfekt * f) { q = 1.03; text = 'Perfekt!'; kl = '#bff5cf'; a.bra++; }
-  else if (kvot < REGLER.spurt.fran && kvot >= REGLER.spurt.till && a.stum <= 0) { const S = REGLER.spurt, m = S.fran - kvot; q = 1.05 + m * S.kraft; a.syra += S.syra + m * S.syraPerSteg; a.ork = Math.max(0, a.ork - S.ork); text = a.syra > 70 ? 'Mjölksyran kommer!' : 'Spurt!'; kl = a.syra > 70 ? '#ffc2c2' : '#ffe39a'; a.bra++; }
+  else if (kvot < REGLER.spurt.fran && kvot >= REGLER.spurt.till && a.stum <= 0) { const S = REGLER.spurt, m = S.fran - kvot; q = S.bas + m * S.kraft; a.spurtar = .75; a.syra += S.syra + m * S.syraPerSteg; a.ork = Math.max(0, a.ork - S.ork); text = a.syra > 70 ? 'Mjölksyran kommer!' : 'Spurt!'; kl = a.syra > 70 ? '#ffc2c2' : '#ffe39a'; a.bra++; }
   else if (e < REGLER.rytm.bra * f) { q = .9; text = 'Bra'; a.bra++; }
   else if (kvot < 1) { q = kvot < .45 ? .92 : .98; a.syra += REGLER.ork.syraPerFelslag * klam(1.35 - kvot, .35, .8); text = 'För snabbt!'; kl = '#ffc2c2'; a.fel++; }
   else { q = kvot > 2.6 ? .7 : .72; text = 'Lite sent'; a.fel++; }
@@ -494,7 +541,8 @@ function steg(dt) {
     if (a.jag) {
       a.huk = a.vill && a.mal === null && !(a.ramlar > 0); a.vingel = Math.max(0, a.vingel - dt * 1.3); a.skydd -= dt; if (a.krockar && (a.krocktid -= dt) <= 0) { a.krockar--; a.krocktid = REGLER.krock.glom; }
       if (a.ramlar > 0) { a.ramlar -= dt; a.v *= Math.exp(-dt * 3.2); if (a.ramlar <= 0) { a.ramlar = 0; a.skydd = REGLER.krock.skydd; a.slag = 0; a.effekt = 0; a.sedan = 0; a.v = Math.max(a.v, 1.5); omdome('Upp igen!', '#bff5cf'); } }
-      if (a.stum > 0) a.stum -= dt;
+      if (a.stum > 0) a.stum -= dt; a.spurtar -= dt;
+      { const k = 1 - Math.exp(-dt * 4), kor = a.mal === null && !(a.ramlar > 0); a.spurtkansla += ((kor && a.spurtar > 0 && !(a.stum > 0) ? 1 : 0) - a.spurtkansla) * k; a.stumkansla += ((kor && a.stum > 0 ? 1 : 0) - a.stumkansla) * k; }
       const sen = a.sedan / a.takt; eff = a.slag && !(a.ramlar > 0) ? a.effekt * (sen < 1.3 ? 1 : Math.max(0, 1 - (sen - 1.3) * 1.4)) : 0; if (a.huk) eff = 0;
       if (a.mal === null) {
         const drar = a.skida.ork * (O.platt + (O.uppfor - O.platt) * upp * (upp > .1 ? tek.orkUppfor : 1)) * bland(1.45, .85, a.rytmkval) * (iCoach(a.s) && a.rytmkval > .5 ? O.medCoach : 1);
@@ -504,8 +552,8 @@ function steg(dt) {
       }
       eff *= a.skida.kraft * bland(1, a.skida.faste, upp); luft *= a.skida.glid * (ned ? a.skida.nedfor : 1);
     } else {
-      const D = a.data; a.huk = ned; if (a.sedan > a.takt) { a.sedan = 0; a.sida *= -1; }
-      eff = ned ? 0 : (REGLER.svarighet.lagst + L.niva * REGLER.svarighet.perNiva) * bland(D.platt, D.uppfor, upp) * a.dagsform * L.form * (kvar < 330 ? D.slut || 1 : 1) * (a.s < 260 ? D.start || 1 : 1) * (a.s > (REGLER.bana.toppar[1] ?? -99) - 118 && a.s < (REGLER.bana.toppar[1] ?? -99) + 7 ? D.backe2 || 1 : 1) * (L.teknik === 'klassiskt' ? D.klassiskt || 1 : 1);
+      const D = a.data, [vl, f1, f2] = a.vag; a.huk = ned; a.tempo = 1 + REGLER.tempo.vag * (.75 * Math.sin(a.s / vl * 6.283 + f1) + .25 * Math.sin(a.s / vl * 15 + f2)); a.takt /= bland(1, a.tempo, .7); if (a.sedan > a.takt) { a.sedan = 0; a.sida *= -1; }
+      eff = ned ? 0 : (REGLER.svarighet.lagst + L.niva * REGLER.svarighet.perNiva) * bland(D.platt, D.uppfor, upp) * a.dagsform * a.tempo * L.form * (kvar < 330 ? D.slut || 1 : 1) * (a.s < 260 ? D.start || 1 : 1) * (a.s > (REGLER.bana.toppar[1] ?? -99) - 118 && a.s < (REGLER.bana.toppar[1] ?? -99) + 7 ? D.backe2 || 1 : 1) * (L.teknik === 'klassiskt' ? D.klassiskt || 1 : 1);
       if (ned) luft *= D.nedfor || 1;
     }
     eff *= bland(tek.platt, tek.uppfor, upp) * foref; if (a.huk) luft *= F.fartstallning;
@@ -515,11 +563,11 @@ function steg(dt) {
     if (a.jag) { a.rygg = !!fram && a.v > 4; }
     else if (fram && fram.s - a.s < 5.5 && a.v > fram.v - .5 && a.bytt <= 0 && a.mal === null) { const val = blanda([a.spar - 1, a.spar + 1]).find(n => n >= 0 && n < 4 && !akare.some(b => b !== a && b.spar === n && b.s - a.s > -3 && b.s - a.s < 6)); if (val !== undefined) { a.spar = val; a.bytt = 1.4; } }
     if (a.mal !== null) { eff = a.jag ? 0 : 0; luft += .02; }
-    const tyngd = -9.81 * lut * (lut > 0 ? F.uppforsFaktor : F.nedforsFaktor); let acc = eff * F.effekt / Math.max(a.v, 2.4) + tyngd - F.friktion - luft * a.v * a.v; if (a.mal !== null) acc -= .5;
+    const tyngd = -9.81 * lut * (lut > 0 ? F.uppforsFaktor : F.nedforsFaktor); let acc = eff * F.effekt / Math.max(a.v, 2.4) + tyngd - F.friktion - luft * a.v * a.v; if (a.mal !== null) acc -= .5; if (a.jag && a.stum > 0 && !ned && a.v > 3) acc -= O.stumBroms;
     a.v = klam(a.v + acc * dt, a.mal === null ? 0 : 0, 22); if (a.jag && a.mal === null && a.slag && !(a.ramlar > 0) && a.v < 1.2) a.v = 1.2;
     if (fram && !(fram.ramlar > 0) && !(a.ramlar > 0) && !(fram.skydd > 0) && fram.s - a.s < 2.5 && a.v > fram.v) { if (a.jag && a.v - fram.v > REGLER.krock.small) krock(0); a.v = Math.max(fram.v - .15, 0); if (a.jag && a.bytt <= 0 && a.mal === null) { a.bytt = 1.6; if (!(a.vingel > .4) && !(a.ramlar > 0)) omdome('Byt spår!'); } }
     if (a.s > LANGD + EFTER - 14 - akare.indexOf(a) * 4) a.v = 0;
-    const s0 = a.s; a.s += a.v * dt;
+    const s0 = a.s; a.s += a.v * dt; if (a.s > 0) a.pass[a.s / 10 | 0] ??= L.t;
     if (a.mal === null && a.s >= LANGD) { a.mal = L.t - (a.s - LANGD) / Math.max(a.v, .1); if (a.jag) imal(); }
     const dm = a.spar === 4 ? REGLER.bana.vatska.sidospar : REGLER.bana.spar[a.spar]; a.d += klam(dm - a.d, -dt * 5.2, dt * 5.2);
     if (a.jag) {
@@ -545,18 +593,20 @@ function snopuff(a) { if (!puff) { const g = new THREE.BufferGeometry(); g.setAt
 function puffa(dt) { if (!puff || !puff.visible) return; puff.liv -= dt; if (puff.liv <= 0) { puff.visible = false; return; } const p = puff.geometry.attributes.position.array; for (let i = 0; i < 180; i++) { if (i % 3 === 1) puff.f[i] -= 7 * dt; p[i] += puff.f[i] * dt; } puff.material.opacity = Math.min(1, puff.liv * 1.4); puff.geometry.attributes.position.needsUpdate = true; }
 function figurer(dt) {
   for (const a of akare) { placera(a); const l = a.mal !== null ? (a.jag && lopp.plats <= 3 ? 'jubel' : 'sta') : lopp.t < 0 || (a.jag && !a.slag && !(a.ramlar > 0)) ? 'sta' : a.ramlar > 0 ? 'ramlat' : a.huk ? 'huk' : ''; const p = l === 'jubel' ? (lopp.t * .9) % 1 : Math.min(1, a.sedan / a.takt); a.figur.stall(dt, lopp.teknik, a.sida, p, l); }
-  const nu = iCoach(spelare.s) && spelare.mal === null; if (nu !== coachsyns) { coachsyns = nu; coach.g.visible = nu; if (nu) { ljud.coach(); tips('Följ coachens takt, så sparar du ork.', 4); } }
-  if (nu) { const c = REGLER.bana.coach, in_ = mjuk(c.fran, c.fran + 14, spelare.s) * (1 - mjuk(c.till - 14, c.till, spelare.s)); punkt(spelare.s + 3.2, bland(-8.5, -5.6, in_), _p); coach.g.position.copy(_p); riktning(spelare.s + 3.2, _r); coach.g.rotation.set(-Math.asin(_r.y), Math.atan2(_r.x, _r.z), 0, 'YXZ'); const T = idealTakt(spelare), fas = lopp.t / T; const taktar = spelare.sedan < T * 1.4; coach.stall(dt, lopp.teknik, taktar ? spelare.sida : (fas | 0) % 2 ? 1 : -1, taktar ? Math.min(1, spelare.sedan / T) : fas % 1, ''); }
+  const nu = lopp.t > 0 && spelare.mal === null && iCoach(spelare.s) ? REGLER.bana.coach : null; if (nu !== coachsyns) { coachsyns = nu; coach.g.visible = !!nu; if (nu) { ljud.coach(); lopp.ropTill = 0; } }
+  coachkoll(nu);
+  if (nu) { const hog = innerHeight > innerWidth, fore_ = hog ? 9 : 3.2, c = nu, in_ = mjuk(c.fran, c.fran + 14, spelare.s) * (1 - mjuk(c.till - 14, c.till, spelare.s)); punkt(spelare.s + fore_, bland(-8.5, hog ? -4.9 : -5.6, in_), _p); coach.g.position.copy(_p); riktning(spelare.s + fore_, _r); coach.g.rotation.set(-Math.asin(_r.y), Math.atan2(_r.x, _r.z), 0, 'YXZ'); const T = idealTakt(spelare), fas = lopp.t / T; const taktar = spelare.sedan < T * 1.4; coach.stall(dt, lopp.teknik, taktar ? spelare.sida : (fas | 0) % 2 ? 1 : -1, taktar ? Math.min(1, spelare.sedan / T) : fas % 1, ''); }
   for (const m of lopp.mynt) if (!m.tagen) m.mesh.rotation.y = lopp.t * 2.4 + m.s;
   if (varld.mugg.visible) varld.mugg.rotation.y = lopp.t * 1.5;
 }
-let kamlage = 0;
+let kamlage = 0, kamfov = 60; const lugnt = matchMedia('(prefers-reduced-motion:reduce)');
 function kamera(dt, hopp) {
   if (lage === 'meny' || !spelare) { kamlage += dt * .05; const v = Math.sin(kamlage) * .5; const bred = innerWidth > 900 ? 4 : 0; punkt(-9 - Math.cos(kamlage) * 2, 5 * v - bred, _kmal); _kmal.y += 3.4; punkt(14, bred * -1.4, _ktitt); _ktitt.y += 3.6 - (innerWidth < 900 && innerHeight > innerWidth ? 7.5 : 0); }
   else if (cer) { const hog = innerHeight > innerWidth, d = hog ? 11 : 7.4; punkt(LANGD + 5 + d, Math.sin(cer.t * .12) * 1.1, _kmal); _kmal.y += 2.5; punkt(LANGD + 5, 0, _ktitt); _ktitt.y += hog ? 2.1 : 2.45; }
   else if (spelare.mal !== null) { const s = spelare.s; punkt(s + 6.2, spelare.d * .5 + 2.4, _kmal); _kmal.y += 2; punkt(s, spelare.d, _ktitt); _ktitt.y += 1.25; }
   else { const s = spelare.s, hog = innerHeight > innerWidth; punkt(s - (hog ? 7.2 : 6.4), spelare.d * .72, _kmal); _kmal.y = Math.max(_kmal.y, hojd(s) - .8) + (hog ? 3.7 : 3.05); punkt(s + 9, spelare.d * .5, _ktitt); _ktitt.y = bland(_ktitt.y, hojd(s), .3) + (hog ? .3 : 1.1); }
   if (hopp) { _km.copy(_kmal); _kt.copy(_ktitt); } else { const k = 1 - Math.exp(-dt * (spelare && spelare.mal !== null ? 2.2 : 9)); _km.lerp(_kmal, k); _kt.lerp(_ktitt, k); }
+  { const kor = lage === 'lopp' && !cer && spelare && spelare.mal === null, sp = kor ? spelare.spurtkansla : 0, st = kor ? spelare.stumkansla : 0, f = kamfov + (lugnt.matches ? 0 : 11 * sp - 5 * st); if (Math.abs(f - kam.fov) > .05) { kam.fov = f; kam.updateProjectionMatrix(); } $('fartlinjer').style.opacity = lugnt.matches ? 0 : sp.toFixed(2); $('stumskugga').style.opacity = st.toFixed(2); }
   kam.position.copy(_km); kam.lookAt(_kt);
   sol.position.set(_km.x - 60, _km.y + (morkt ? 90 : 55), _km.z + 40); sol.target.position.copy(_km); sol.target.updateMatrixWorld();
   varld.stjarnor.position.copy(_km); varld.mane.position.set(_km.x - 230, _km.y + 190, _km.z - 330); varld.mane.lookAt(_km);
@@ -567,7 +617,13 @@ function snofall(dt) { const g = varld.sno.geometry, a = g.attributes.position.a
 /* ---------- Namn ovanför åkarna ---------- */
 let namnrutor = [];
 function uppdateraNamn() { $('namnlager').textContent = ''; namnrutor = akare.filter(a => !a.jag).map(a => { const e = document.createElement('div'); e.className = 'namn'; e.textContent = a.data.namn; const d = REGLER.drakter[a.data.drakt]; e.style.setProperty('--f', '#' + C(d.detalj).getHexString()); e.hidden = true; $('namnlager').append(e); return { a, e, b: 0 }; }); }
+function ritaCoachbubbla() {
+  const e = $('coachbubbla'); if (e.hidden) return; const hog = innerHeight > innerWidth, b = e.offsetWidth, h = e.offsetHeight, topp = $('matare').getBoundingClientRect().bottom + 6; let x = 12, y = topp;
+  if (coach.g.visible) { _p.copy(coach.g.position); _p.y += 2.15; _p.project(kam); const cx = (_p.x + 1) / 2 * innerWidth, cy = (1 - _p.y) / 2 * innerHeight; x = klam(cx - 34, 8, innerWidth - b - 8); y = hog ? topp : Math.max(topp, cy - h - 14); e.style.setProperty('--x', klam(cx - x, 18, b - 18).toFixed(0) + 'px'); }
+  e.style.opacity = klocka < stortTill ? 0 : 1; e.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`;
+}
 function ritaNamn() {
+  if (lage === 'lopp' && spelare) ritaCoachbubbla();
   const l = [], sm = innerWidth < 600 ? 34 : 60;
   for (const n of namnrutor) { _p.copy(n.a.figur.g.position); _p.y += 2.35; const av = _p.distanceTo(kam.position); _p.project(kam); const syns = lage !== 'meny' && _p.z < 1 && Math.abs(_p.x) < 1.1 && Math.abs(_p.y) < 1 && av < sm + 18; if (n.e.hidden === syns) n.e.hidden = !syns; if (syns) { if (!n.b) n.b = n.e.offsetWidth; const k = klam(17 / av, .72, 1.12); l.push({ n, av, k, x: (_p.x + 1) / 2 * innerWidth, y: (1 - _p.y) / 2 * innerHeight, w: n.b * k / 2, h: 24 * k }); } }
   l.sort((a, b) => a.av - b.av); const satta = []; for (const o of l) { for (let v = 0; v < 6; v++) { const kr = satta.find(q => Math.abs(q.x - o.x) < q.w + o.w && Math.abs(q.y - o.y) < (q.h + o.h) / 2 + 1); if (!kr) break; o.y = kr.y - (kr.h + o.h) / 2 - 2; } satta.push(o); o.n.e.style.transform = `translate(${o.x.toFixed(1)}px,${o.y.toFixed(1)}px) translate(-50%,-50%) scale(${o.k.toFixed(2)})`; }
@@ -587,7 +643,7 @@ function hud(dt) {
   const a = spelare, ned = nedfor(a.s) && a.mal === null && lopp.t > 0, T = a.takt, kor = lopp.t >= 0 && a.mal === null && !(a.ramlar > 0); const nasta = a.slag ? -a.sida : -1, kv = a.slag ? a.sedan / T : 1;
   for (const [id, s] of [['vknapp', 1], ['hknapp', -1]]) { const e = $(id), n = kor && !ned && nasta === s; e.hidden = a.mal !== null; e.style.opacity = a.ramlar > 0 ? .35 : 1; e.classList.toggle('nasta', n); e.classList.toggle('hall', ned); const ig = n && a.slag > 0 && Math.abs(Math.log(Math.max(.05, kv))) < REGLER.rytm.bra * .8 * forlatelse(); e.classList.toggle('nu', n && (ig || !a.slag)); $('spar').hidden = a.mal !== null; if (n) e.querySelector('.ring').style.transform = `scale(${klam(2.05 - kv * 1.05, .75, 2.05).toFixed(3)})`; satt_2(e.lastElementChild, ned ? 'Håll in' : s > 0 ? 'Vänster' : 'Höger'); }
   if ((hudraknare += dt) < .08) return; hudraknare = 0;
-  const o = ordning(); satt_('platsnr', String(o.indexOf(a) + 1)); satt_('platsav', 'av ' + akare.length); satt_('tid', tidtext(Math.max(0, a.mal ?? lopp.t))); satt_('fart', Math.round(a.v * 3.6) + ' km/h');
+  const o = ordning(); satt_('platsnr', String(o.indexOf(a) + 1)); satt_('platsav', 'av ' + akare.length); satt_('tid', tidtext(Math.max(0, a.mal ?? lopp.t))); satt_('fart', Math.round(a.v * 3.6) + ' km/h'); $('fart').className = a.stum > 0 ? 'stum' : a.spurtar > 0 ? 'spurt' : '';
   $('ork').style.transform = `scaleX(${a.ork / 100})`; $('syra').style.transform = `scaleX(${a.syra / 100})`; $('ork').parentNode.classList.toggle('lag', a.ork < 15); $('syra').parentNode.classList.toggle('lag', a.syra > 75);
   satt_('mg', String(lopp.tagna.guld)); satt_('ms', String(lopp.tagna.silver)); satt_('mb', String(lopp.tagna.brons)); ritaProfil();
   if (kor) { const V = lopp.visat, en = (n, t, s) => { if (!V[n]) { V[n] = 1; tips(t, s); return true; } }; const nyb = sparat.lopp < 3, dator = matchMedia('(hover:hover)').matches;
@@ -732,7 +788,7 @@ function bildruta(nu) {
   // Sänk upplösning och skog om enheten inte hinner med
   if (lage === 'lopp' && ra < .5) { matT += ra; if (++matN >= 90) { const fps = matN / matT; if (fps < 38 && kvalitet > .45) { kvalitet -= .18; storlek(); varld.skog.forEach(m => m.count = Math.ceil(m.userData.fullt * bland(.45, 1, kvalitet))); } matT = matN = 0; } }
 }
-function storlek() { rit.setPixelRatio(Math.min(devicePixelRatio || 1, 2) * kvalitet); rit.setSize(innerWidth, innerHeight, false); kam.aspect = innerWidth / innerHeight; kam.fov = kam.aspect < .8 ? 66 : 56; kam.updateProjectionMatrix(); namnrutor.forEach(n => n.b = 0); }
+function storlek() { rit.setPixelRatio(Math.min(devicePixelRatio || 1, 2) * kvalitet); rit.setSize(innerWidth, innerHeight, false); kam.aspect = innerWidth / innerHeight; kam.fov = kamfov = kam.aspect < .8 ? 66 : 56; kam.updateProjectionMatrix(); namnrutor.forEach(n => n.b = 0); }
 function borja() {
   try { rit = new THREE.WebGLRenderer({ canvas: $('duk'), antialias: true, powerPreference: 'high-performance' }); } catch (e) { $('meny').hidden = true; $('fel').hidden = false; return; }
   scen = new THREE.Scene(); kam = new THREE.PerspectiveCamera(60, 1, .2, 700); him = new THREE.HemisphereLight(); sol = new THREE.DirectionalLight(); scen.add(him, sol, sol.target); byggVarld(); lasSparat(); $('pausknapp').innerHTML = IKON.paus; kopplaStyrning(); storlek(); addEventListener('resize', storlek); tillMeny(); if (sparat.bana !== 'falun') valjBana(sparat.bana).then(ritaMeny); senast = performance.now(); requestAnimationFrame(bildruta);
