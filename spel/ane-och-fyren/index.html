@@ -2,7 +2,7 @@
 <html lang="sv">
 <head>
 <meta charset="utf-8">
-<title>Ane och fyren</title>
+<title>Ane och musikalen</title>
 <meta name="claude:search" content="Ett musikalspel i 3D på norska och svenska, som utspelar sig vid Filtvet fyr. Spelaren väljer att vara skådespelare, regissör eller båda, väljer kostym och scenografi eller sjunger och dansar i takt och räddar missöden från audition till premiär. Rytmspel, teater, musikal.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
@@ -825,6 +825,7 @@ const NORSK = {
  "Du är {0} i den här uppsättningen.": "Du er {0} i denne oppsetningen.",
  "Berättelsen är påhittad, men Filtvet fyr finns på riktigt. Den står vid Oslofjorden, i Asker i Norge.": "Fortellingen er oppdiktet, men Filtvet fyr finnes på ordentlig. Det står ved Oslofjorden, i Asker i Norge.",
  "Ane och fyren": "Ane og fyret",
+ "Ane och musikalen": "Ane og musikalen",
  "Tema": "Tema",
  "Fru Frost": "Fru Frost",
  "Blås en gång och få mer tid när något går fel": "Blås én gang og få mer tid når noe går galt",
@@ -895,7 +896,8 @@ const NORSK = {
  "Skicka": "Send",
  "Musikalbyggaren är en AI och kan göra fel. Skriv inte ditt riktiga namn, din skola eller din adress.": "Musikalbyggeren er en KI og kan gjøre feil. Ikke skriv det ekte navnet ditt, skolen din eller adressen din.",
  "Vad vill du ändra i {0}?": "Hva vil du endre i {0}?",
- "Hej! Jag är Musikalbyggaren, en AI. Vad ska din musikal handla om? Berätta gärna var den utspelar sig, vem som har huvudrollen och vad som går snett.": "Hei! Jeg er Musikalbyggeren, en KI. Hva skal musikalen din handle om? Fortell gjerne hvor den foregår, hvem som har hovedrollen og hva som går galt.",
+ "Hej! Jag är Musikalbyggaren, en AI. Vad ska din musikal handla om? Berätta gärna var den utspelar sig, vem som har huvudrollen och vad som går snett. Vill du att jag hittar på en ny melodi till en låt, så säg till.": "Hei! Jeg er Musikalbyggeren, en KI. Hva skal musikalen din handle om? Fortell gjerne hvor den foregår, hvem som har hovedrollen og hva som går galt. Vil du at jeg skal finne på en ny melodi til en sang, så si ifra.",
+ "En av melodierna gick inte att spela, så den låten har en av spelets melodier. Be om en ny melodi om du vill försöka igen.": "En av melodiene lot seg ikke spille, så den sangen har en av spillets melodier. Be om en ny melodi hvis du vil prøve igjen.",
  "Spela musikalen": "Spill musikalen",
  "Dina musikaler": "Musikalene dine",
  "Ändra": "Endre",
@@ -1720,8 +1722,10 @@ const Noter = (() => {
   const STEG0 = { 57: -2, 60: 0, 62: 1 };
   const namn = m => ['C', 'Ciss', 'D', 'Diss', 'E', 'F', 'Fiss', 'G', 'Giss', 'A', 'Aiss', 'B'][m % 12];
   // Alla toner i en låt: midi, längd, läge på notsystemet, stavelse och rad
+  let egna = {}; // sånger ur spelarens egna musikaler, som pianot också kan visa
+  const hamta = id => egna[id] || REGLER.latar[id], alla_ = () => ({ ...egna, ...REGLER.latar });
   function toner(id, sprak) {
-    const lat = REGLER.latar[id], ut = [];
+    const lat = hamta(id), ut = [];
     lat.rader.forEach((r, rad) => {
       const n = r.n.split(' ').map(Number), l = r.r.split(' ').map(Number), s = (sprak === 'no' ? r.no : r.t).split(' ').flatMap(o => { const d = o.split(/-(?=.)/); return d.map((x, i) => i < d.length - 1 ? x + '-' : x); });
       let b = 0; n.forEach((g, i) => { ut.push({ nr: ut.length, rad, b, l: l[i], m: Ljud.midi(lat, g, r.upp || 0), pos: STEG0[lat.grundton] + g - 1 + (r.upp ? 1 : 0), kors: !!lat.moll && g === 0, s: s[i] }); b += l[i]; });
@@ -1731,7 +1735,7 @@ const Noter = (() => {
   const ackord = (lat, d, upp) => { const r = Ljud.midi(lat, d, upp), t = Ljud.midi(lat, d + 2, upp) - r, moll = t === 3 && !(lat.moll && d === 5); return ['C', 'Ciss', 'D', 'Diss', 'E', 'F', 'Fiss', 'G', 'Giss', 'A', 'Aiss', 'B'][r % 12] + (moll ? 'm' : ''); };
   // Ritar en rad eller en takt som SVG. takt: 0, 1 eller null för båda.
   function bild(id, rad, sprak, takt = null, W = 640) {
-    const lat = REGLER.latar[id], r = lat.rader[rad], alla = toner(id, sprak).filter(t => t.rad === rad && (takt === null || Math.floor(t.b / 4) === takt));
+    const lat = hamta(id), r = lat.rader[rad], alla = toner(id, sprak).filter(t => t.rad === rad && (takt === null || Math.floor(t.b / 4) === takt));
     const d = lat.grundton === 62 || r.upp, x0 = d ? 76 : 52, Y = p => 78 - (p - 2) * 5, vikt = { 0.5: 0.8, 1: 1, 1.5: 1.25, 2: 1.5 }, sum = alla.reduce((a, t) => a + vikt[t.l], 0) + (takt === null ? 0.35 : 0), k = (W - x0 - 14) / sum;
     let x = x0, g = ''; for (let i = 0; i < 5; i++) g += `<path d="M4 ${38 + i * 10}H${W - 4}" stroke="#51605f" stroke-width="1"/>`;
     g += `<path d="${KLAV}" transform="translate(8 78) scale(.04 -.04)"/>`;
@@ -1755,7 +1759,7 @@ const Noter = (() => {
     g += `<path d="M${W - 4} 38V78" stroke="#51605f" stroke-width="1.4"/>`;
     return `<svg viewBox="0 0 ${W} 153" width="100%" fill="#16262b" color="#16262b" role="img" aria-label="${alla.map(t => namn(t.m)).join(' ')}">${g}</svg>`;
   }
-  return { toner, bild, namn };
+  return { toner, bild, namn, hamta, alla: alla_, satt(e) { egna = e; } };
 })();
 
 const Piano = (() => {
@@ -1792,19 +1796,19 @@ const Piano = (() => {
   }
   function slag(m) { if (!hjalp && !spelar) foljFritt(m); if (hjalp && !spelar && ton[nu]?.m === m) { nu++; if (nu >= ton.length) { nu = 0; el.querySelector('.klart').textContent = T('Hela sången! Bravo!'); setTimeout(() => { const q = el?.querySelector('.klart'); if (q) q.textContent = ''; }, 3500); } visa(); } }
   function stopp() { clearTimeout(spelar); spelar = null; const b = el?.querySelector('[data-p=hor]'); if (b) b.textContent = T('Hör melodin'); if (!hjalp && el && !el.hidden && ton.length) visa(); }
-  function hor() { if (spelar) { stopp(); return; } el.querySelector('[data-p=hor]').textContent = T('Stoppa'); const s = 60 / REGLER.latar[id].bpm; const nasta = () => { const t = ton[nu]; if (!t) { nu = 0; visa(); stopp(); return; } visa(); ljud(t.m, t.l * s); const k = tg(t.m); k?.classList.add('ner'); setTimeout(() => k?.classList.remove('ner'), t.l * s * 800); spelar = setTimeout(() => { nu++; nasta(); }, t.l * s * 1000); }; spelar = 1; nasta(); }
+  function hor() { if (spelar) { stopp(); return; } el.querySelector('[data-p=hor]').textContent = T('Stoppa'); const s = 60 / Noter.hamta(id).bpm; const nasta = () => { const t = ton[nu]; if (!t) { nu = 0; visa(); stopp(); return; } visa(); ljud(t.m, t.l * s); const k = tg(t.m); k?.classList.add('ner'); setTimeout(() => k?.classList.remove('ner'), t.l * s * 800); spelar = setTimeout(() => { nu++; nasta(); }, t.l * s * 1000); }; spelar = 1; nasta(); }
   function valj(ny) {
     stopp(); id = ny; nu = 0; ton = Noter.toner(id, Sprak.nu); const smal = innerWidth < 640, b = el.querySelector('.blad');
-    b.innerHTML = REGLER.latar[id].rader.map((r, i) => smal ? `<div>${Noter.bild(id, i, Sprak.nu, 0, 340)}</div><div>${Noter.bild(id, i, Sprak.nu, 1, 340)}</div>` : `<div>${Noter.bild(id, i, Sprak.nu)}</div>`).join('');
+    b.innerHTML = Noter.hamta(id).rader.map((r, i) => smal ? `<div>${Noter.bild(id, i, Sprak.nu, 0, 340)}</div><div>${Noter.bild(id, i, Sprak.nu, 1, 340)}</div>` : `<div>${Noter.bild(id, i, Sprak.nu)}</div>`).join('');
     b.scrollTop = 0; egen = false; b.onwheel = b.ontouchmove = () => { egen = true; };
     b.onclick = e => { const g = e.target.closest('.ton'); if (g) { stopp(); nu = +g.dataset.nr; ljud(ton[nu].m); visa(); } };
     el.querySelectorAll('[data-lat]').forEach(k => k.setAttribute('aria-pressed', k.dataset.lat === id)); visa();
   }
-  function oppna(klar) {
+  function oppna(klar, forst) { // forst: börja med spelarens egna sånger
     stang = klar; el = document.getElementById('piano'); el.hidden = false; const vita = []; for (let m = LAG; m <= HOG; m++) if (!SVART.includes(m % 12)) vita.push(m);
     const b = 100 / vita.length;
     el.innerHTML = `<div class="ptopp"><h2>${T('Piano')}</h2><button data-p="hor">${T('Hör melodin')}</button><button data-p="om">${T('Från början')}</button><button data-p="x">${T('Stäng')}</button></div>
-      <div class="plat">${Object.entries(REGLER.latar).map(([k, l]) => `<button data-lat="${k}">${T(l.namn)}</button>`).join('')}</div><div class="blad"></div><div class="plage"><div role="group" aria-label="${T('Spelsätt')}"><button data-h="1">${T('Visa tangenterna')}</button><button data-h="">${T('Spela fritt')}</button></div><p class="klart" aria-live="polite"></p></div>
+      <div class="plat">${Object.entries(Noter.alla()).map(([k, l]) => `<button data-lat="${k}">${l.egen ? l.namn : T(l.namn)}</button>`).join('')}</div><div class="blad"></div><div class="plage"><div role="group" aria-label="${T('Spelsätt')}"><button data-h="1">${T('Visa tangenterna')}</button><button data-h="">${T('Spela fritt')}</button></div><p class="klart" aria-live="polite"></p></div>
       <div class="tangenter">${vita.map((m, i) => `<button class="vit" data-m="${m}" style="left:${i * b}%;width:${b}%">${Noter.namn(m)}</button>`).join('')}${vita.map((m, i) => SVART.includes((m + 1) % 12) && m + 1 <= HOG ? `<button class="svart" data-m="${m + 1}" style="left:${(i + 1) * b - b * 0.31}%;width:${b * 0.62}%" aria-label="${Noter.namn(m + 1)}"></button>` : '').join('')}</div>`;
     el.querySelector('[data-p=hor]').onclick = hor; el.querySelector('[data-p=om]').onclick = () => { stopp(); nu = 0; visa(); }; el.querySelector('[data-p=x]').onclick = stangNu;
     el.querySelectorAll('[data-lat]').forEach(k => k.onclick = () => valj(k.dataset.lat));
@@ -1814,6 +1818,7 @@ const Piano = (() => {
     t.onpointerdown = e => { const m = vid(e) ?? +(e.target.closest('[data-m]')?.dataset.m || 0); if (!m) return; e.preventDefault(); if (spelar) stopp(); tryck(e.pointerId, m); };
     t.onpointermove = e => { const n = nere.get(e.pointerId); if (!n) return; const m = vid(e); if (m && m !== n.m) tryck(e.pointerId, m); }; // man kan dra fingret över tangenterna
     for (const h of ['pointerup', 'pointercancel', 'lostpointercapture']) t.addEventListener(h, e => slappUpp(e.pointerId)); t.onpointerleave = e => { if (e.pointerType === 'mouse') slappUpp(e.pointerId); }; t.oncontextmenu = e => e.preventDefault();
+    const egna = Object.entries(Noter.alla()).filter(([, l]) => l.egen).map(([k]) => k); if (!Noter.hamta(id) || (forst && egna.length)) id = egna[0] || 'minns';
     valj(id);
   }
   function stangNu() { if (!el || el.hidden) return; stopp(); slappAlla(); el.hidden = true; el.innerHTML = ''; const f = stang; stang = null; f?.(); }
@@ -1842,7 +1847,7 @@ Musikalen:
 {"titel":"högst 28 tecken","hjalte":"huvudrollens namn","ton":"varm|rolig|spannande","farg":"hamn|lykta|regnpol","kladsel":"troja|regn|rock","ensemble":"fiskar|sondag|hav",
 "inledning":"2–4 meningar som berättar vad som står på spel",
 "roller":[{"figur":"tore","namn":"...","vem":"kort beskrivning"}],
-"akter":[{"titel":"...","kuliss":"skog","inledning":"1–3 meningar","repliker":[{"vem":"tore","text":"..."}],"val":{"vem":"tore","fraga":"en replik till huvudrollen","svar":[{"t":"huvudrollens replik","svar":"motspelarens svar"}]},"efter":[{"vem":"ane","text":"..."}],"missode":"mane|mas|dimma|stovel eller null","lat":{"namn":"...","melodi":"minns","rader":["8 rader"]}}],
+"akter":[{"titel":"...","kuliss":"skog","inledning":"1–3 meningar","repliker":[{"vem":"tore","text":"..."}],"val":{"vem":"tore","fraga":"en replik till huvudrollen","svar":[{"t":"huvudrollens replik","svar":"motspelarens svar"}]},"efter":[{"vem":"ane","text":"..."}],"missode":"mane|mas|dimma|stovel eller null","lat":{"namn":"...","melodi":"minns","rader":["8 rader"],"egen":null}}],
 "slut":"2–3 meningar","recension":"3–4 roliga meningar ur en påhittad tidning"}
 
 Regler:
@@ -1853,6 +1858,10 @@ Regler:
 - Lås inte valet: alla tre svaren ska fungera i berättelsen efteråt.
 - Högst 2 missöden totalt. Varje akt har en låt. melodi: minns (stilla), stampen (snabb dans), skarva (lugn och varm), tand (stor final). Använd olika.
 - Låttext: 8 rader, 7–8 stavelser per rad, rad 2 och 4 rimmar, rad 6 och 8 rimmar. Rad 5–8 är refräng. Skriv egna texter, aldrig ur riktiga sånger.
+- Egen melodi: egen är null, utom när barnet ber om en ny eller egen melodi. Skriv då egen till de låtar barnet menar, eller till finallåten om barnet inte säger vilken. Behåll egen oförändrad vid andra ändringar. Välj ändå en melodi som passar, den är reserv.
+  egen = {"tonart":"dur|moll","tempo":70–138,"rader":[{"n":"1 2 3 3 5 4 3 1","r":"1 1 1 1 1.5 .5 1 1","a":[1,6]}]} med 8 rader, en per textrad.
+  n: en ton per stavelse, som steg i skalan. 1 är grundtonen, 8 samma ton en oktav upp, 0 tonen under grundtonen. Bara 0–9. r: tonernas längd i slag, bara .5, 1, 1.5 eller 2, lika många som i n. Varje rad är exakt 8 slag, och en ny ton börjar alltid på slag 5. a: två ackord (skalsteg 1–6), ett för de fyra första slagen och ett för de fyra sista. Första tonen i varje halva ska höra till ackordet.
+  Gör den lätt att sjunga: mest steg och små språng, ett motiv på 3–4 toner som kommer tillbaka, samma rytm på rad 1 och 3. Refrängen börjar högre än versen. Radslut är långa toner. Sista tonen är 1 eller 8. Hitta på melodin själv, aldrig en känd sång. Berätta i svar att låten har en egen melodi.
 - Barnvänligt: ingen grovhet, inget blod, ingen romantik. Inga riktiga personer och inga figurer från kända filmer, böcker eller spel. Hitta på egna i stället, och säg det vänligt i svar.
 - Använd inte personuppgifter som barnet skriver. Be barnet hitta på ett namn.
 - Verkar barnet må dåligt eller vara i fara: musikal ska vara null. Svara varmt och kort att det är viktigt att prata med en vuxen som barnet litar på, och att man kan ringa 116 111 gratis.
@@ -1872,7 +1881,7 @@ Regler:
       const rader = (Array.isArray(a?.lat?.rader) ? a.lat.rader : []).map(r => ren(r, 70)).filter(Boolean).slice(0, 8), mis = MISSODEN_OK.includes(a?.missode) && olyckor < 2 ? (olyckor++, a.missode) : null;
       return { titel: ren(a?.titel, 40) || `${i + 1}`, kuliss: ur(a?.kuliss, Object.keys(KULISSER), 'skog'), inledning: ren(a?.inledning, 400), repliker: rep(a?.repliker, 8), efter: rep(a?.efter, 4), missode: mis,
         val: val.length >= 2 && ren(a.val.fraga, 260) ? { vem: ur(a.val.vem, vilka.slice(1), vilka[1]), fraga: ren(a.val.fraga, 260), svar: val } : null,
-        lat: rader.length >= 4 ? { namn: ren(a.lat.namn, 40), melodi: ur(a.lat.melodi, MELODIER, MELODIER[i]), rader } : null };
+        lat: rader.length >= 4 ? { namn: ren(a.lat.namn, 40), melodi: ur(a.lat.melodi, MELODIER, MELODIER[i]), rader, ...(a.lat.egen ? { egen: melodi(a.lat.egen, rader.length) || undefined } : {}) } : null };
     });
     if (!akter.some(a => a.repliker.length)) return null;
     return { titel: ren(m.titel, 32) || 'Musikal', hjalte: ren(m.hjalte, 20) || 'Ane', ton: ur(m.ton, ['varm', 'rolig', 'spannande'], 'varm'), farg: ur(m.farg, Object.keys(REGLER.farger), 'lykta'), kladsel: ur(m.kladsel, ['troja', 'regn', 'rock'], 'troja'), ensemble: ur(m.ensemble, ['fiskar', 'sondag', 'hav'], 'sondag'),
@@ -1880,23 +1889,64 @@ Regler:
   }
   function tolka(text) { // hittar JSON även om det står något runt omkring
     const a = text.indexOf('{'), b = text.lastIndexOf('}'); if (a < 0 || b < a) return null;
-    try { const j = JSON.parse(text.slice(a, b + 1)); const musikal = j.musikal ? kolla(j.musikal) : null; if (j.musikal && !musikal) return null; return { svar: ren(j.svar, 400), musikal }; } catch { return null; }
+    try { const j = JSON.parse(text.slice(a, b + 1)); const musikal = j.musikal ? kolla(j.musikal) : null; if (j.musikal && !musikal) return null; return { svar: ren(j.svar, 400), musikal, tappade: tappade(j.musikal, musikal) }; } catch { return null; }
   }
 
   // ---------- Låttext på en färdig melodi ----------
   const V = 'aeiouyåäöæø', STAV = new RegExp(`[^${V}]*[${V}]+(?:[^${V}]*$|[^${V}](?=[^${V}]))?`, 'gi');
   const stavelser = rad => rad.split(' ').filter(Boolean).flatMap(o => { const d = o.match(STAV) || [o]; return d.map((x, i) => i < d.length - 1 ? x + '-' : x); });
+  // Får en rad att räcka till antalet stavelser. Tonerna blir ½, 1, 1½ eller 2 slag och går aldrig över taktstrecket, så att raden också går att visa som noter.
+  function passa(n, r, antal) {
+    n = [...n]; r = [...r];
+    const start = () => { let b = 0; return r.map(x => (b += x) - x); };
+    while (n.length > antal) { const b = start(); let j = -1; for (let q = 0; q < n.length - 1; q++) { const v = r[q] + r[q + 1]; if (v <= 2 && b[q + 1] !== 4 && (j < 0 || v < r[j] + r[j + 1])) j = q; } if (j < 0) break; r.splice(j, 2, r[j] + r[j + 1]); n.splice(j + 1, 1); }
+    while (n.length < antal) { const m = Math.max(...r); if (m < 1) break; const j = r.indexOf(m), a = m === 1.5 ? 1 : m / 2; r.splice(j, 1, a, m - a); n.splice(j, 0, n[j]); }
+    return [n, r];
+  }
   function lat(l) {
-    const bas = REGLER.latar[l.melodi];
+    const bas = REGLER.latar[l.melodi], eg = l.egen, tal = x => x.split(' ').map(Number);
     const rader = l.rader.map((text, i) => {
-      const r0 = bas.rader[i % 8], n = r0.n.split(' ').map(Number), r = r0.r.split(' ').map(Number); let s = stavelser(text);
+      const r0 = eg ? eg.rader[i % eg.rader.length] : bas.rader[i % 8]; let s = stavelser(text.replace(/[-–—]/g, ' ').split(' ').filter(o => /[\p{L}\d]/u.test(o)).join(' ')); if (!s.length) s = ['la'];
       while (s.length > 13) { const i = s.findIndex(x => x.endsWith('-')); if (i < 0) { s = s.slice(0, 13); break; } s.splice(i, 2, s[i].slice(0, -1) + s[i + 1]); }
-      while (n.length > s.length) { let j = 0; for (let q = 0; q < n.length - 1; q++) if (r[q] + r[q + 1] < r[j] + r[j + 1]) j = q; r.splice(j, 2, r[j] + r[j + 1]); n.splice(j + 1, 1); }
-      while (n.length < s.length) { const j = r.indexOf(Math.max(...r)); r.splice(j, 1, r[j] / 2, r[j] / 2); n.splice(j, 0, n[j]); }
+      const [n, r] = passa(tal(r0.n), tal(r0.r), s.length); while (s.length < n.length) s.push(s[s.length - 1]); // mycket korta rader: sista stavelsen sjungs om
       const t = s.map((x, i) => x + (x.endsWith('-') || i === s.length - 1 ? '' : ' ')).join('');
-      return { t, no: t, n: n.join(' '), r: r.join(' '), a: r0.a, ref: r0.ref };
+      return { t, no: t, n: n.join(' '), r: r.join(' '), a: r0.a, ref: eg ? (i >= 4 ? 1 : undefined) : r0.ref };
     });
-    return { ...bas, namn: l.namn, fil: null, rader };
+    return { ...(eg ? { bpm: eg.tempo, grundton: eg.tonart === 'moll' ? 57 : 60, moll: eg.tonart === 'moll', trummor: eg.tempo >= 108 } : bas), namn: l.namn, egen: true, fil: null, rader };
+  }
+
+  // ---------- En melodi som Claude har skrivit ----------
+  // Tonerna är steg i skalan, 0–9. Rättar det som går att rätta: takten, för stora språng och ackord som skär sig. Går det inte blir svaret null, och då används en färdig melodi.
+  function melodi(m, antalRader) { // en rättning kan ge en ny, så det görs om tills inget ändras
+    let x = ettVarv(m, antalRader); for (let i = 0; x && i < 12; i++) { const y = ettVarv(x, antalRader); if (JSON.stringify(y) === JSON.stringify(x)) break; x = y; } return x;
+  }
+  function ettVarv(m, antalRader) {
+    if (!m || typeof m !== 'object' || !Array.isArray(m.rader)) return null;
+    const moll = m.tonart === 'moll', delar = v => (Array.isArray(v) ? v : String(v ?? '').trim().split(/[\s,]+/)).map(Number), ut = []; let forra = null;
+    for (const rad of m.rader.slice(0, 8)) {
+      let n = delar(rad?.n), r = delar(rad?.r), a = delar(rad?.a);
+      if (n.length < 3 || n.length > 13 || n.length !== r.length || n.some(x => !Number.isInteger(x) || x < -3 || x > 12) || r.some(x => !(x >= 0.25 && x <= 4))) return null;
+      n = n.map(x => { while (x > 9) x -= 7; while (x < 0) x += 7; return x; });
+      if (!moll) n = n.map(x => x === 0 && forra === null ? 1 : x);
+      r = r.map(x => Math.max(0.5, Math.min(2, Math.round(x * 2) / 2)));
+      let sum = r.reduce((x, y) => x + y, 0);
+      for (let v = 0; sum !== 8 && v < 40; v++) { if (sum > 8) { const j = r.lastIndexOf(Math.max(...r)); if (r[j] <= 0.5) return null; r[j] -= 0.5; sum -= 0.5; } else { let j = r.length - 1; while (j >= 0 && r[j] >= 2) j--; if (j < 0) return null; r[j] += 0.5; sum += 0.5; } }
+      if (sum !== 8) return null;
+      // Ingen ton får gå över taktstrecket efter fyra slag
+      let b = 0; for (let q = 0; q < r.length; q++) { if (b < 4 && b + r[q] > 4) { const over = b + r[q] - 4; r[q] -= over; let kvar = over; for (let k = q + 1; k < r.length && kvar > 0; k++) { const ta = Math.min(kvar, 2 - r[k]); r[k] += ta; kvar -= ta; } if (kvar > 0) return null; break; } b += r[q]; }
+      // Stora språng flyttas en oktav
+      for (let q = 0; q < n.length; q++) { const f = q ? n[q - 1] : forra; if (f !== null && Math.abs(n[q] - f) > 7) n[q] += n[q] > f ? -7 : 7; n[q] = Math.max(0, Math.min(9, n[q])); }
+      // Ett ackord per halv rad. Behåll Claudes om det passar tonerna, annars tas det som passar bäst.
+      const ack = [0, 4].map((fran, h) => {
+        let p = 0; const med = n.map((x, q) => { const s = p; p += r[q]; return { x, s, l: r[q] }; }).filter(o => o.s >= fran && o.s < fran + 4), har = g => med.some(o => o.x === g), steg = x => ((x - 1) % 7 + 7) % 7;
+        const val = [1, 2, 3, 4, 5, 6, 7].filter(d => moll ? d !== 2 && !(d === 5 && har(7)) && !((d === 3 || d === 7) && har(0)) : d !== 7), poang = d => { const t = [0, 2, 4].map(k => (d - 1 + k) % 7); return med.reduce((v, o) => v + (t.includes(steg(o.x)) ? o.l + (o.s === fran ? 1 : 0) : 0), 0); };
+        const bast = val.reduce((x, y) => poang(y) > poang(x) ? y : x, val.includes(1) ? 1 : val[0]), hans = a[h]; return val.includes(hans) && poang(hans) >= poang(bast) * 0.6 && poang(hans) > 0 ? hans : bast;
+      });
+      ut.push({ n, r, a: ack }); forra = n[n.length - 1];
+    }
+    if (ut.length < Math.min(4, antalRader) || new Set(ut.flatMap(x => x.n)).size < 4) return null;
+    const sist = ut[ut.length - 1], q = sist.n.length - 1; if (![1, 3, 5, 8].includes(sist.n[q])) sist.n[q] = sist.n[q] >= 6 ? 8 : 1; sist.a[1] = 1; // sången ska sluta hemma
+    return { tonart: moll ? 'moll' : 'dur', tempo: Math.max(70, Math.min(138, Math.round(+m.tempo || 100))), rader: ut.map(x => ({ n: x.n.join(' '), r: x.r.join(' '), a: x.a })) };
   }
 
   // ---------- Vägen till Claude ----------
@@ -1904,13 +1954,15 @@ Regler:
   // På provspelningssidan: Claude via sidan själv, på den inloggades eget konto.
   let sample = null; (async () => { try { sample = await window.claude?.use?.('sample') || null; } catch { sample = null; } })();
   const kan = () => typeof window.portal?.musikal === 'function' || !!sample;
+  // Hur många egna melodier som inte gick att använda
+  const tappade = (fore, efter) => (Array.isArray(fore?.akter) ? fore.akter : []).slice(0, 3).filter((a, i) => a?.lat?.egen && !efter?.akter[i]?.lat?.egen).length;
   async function fraga(text, chatt, sprak, nuvarande, steg, signal, sid) { // sid = serverns id för musikalen, som en förälder kan spärra
-    if (typeof window.portal?.musikal === 'function') { const s = await window.portal.musikal({ text, chatt, sprak, nuvarande, sid }, steg); const musikal = s.musikal ? kolla(s.musikal) : null; if (s.musikal && !musikal) throw new Error('fel'); return { svar: ren(s.svar, 400), musikal, sid: s.id }; }
+    if (typeof window.portal?.musikal === 'function') { const s = await window.portal.musikal({ text, chatt, sprak, nuvarande, sid }, steg); const musikal = s.musikal ? kolla(s.musikal) : null; if (s.musikal && !musikal) throw new Error('fel'); return { svar: ren(s.svar, 400), musikal, sid: s.id, tappade: tappade(s.musikal, musikal) }; }
     const hist = chatt.slice(-8).map(c => `${c.vem === 'barn' ? 'Barnet' : 'Du'}: ${c.text}`).join('\n');
     const inp = `${mall(sprak)}\n\n${nuvarande ? `Musikalen som den ser ut nu:\n${JSON.stringify(nuvarande)}\n\n` : ''}${hist ? `Chatten hittills:\n${hist}\n\n` : ''}Barnets nya meddelande:\n${text}`;
     const s = await sample(inp, { signal, cache: false, onText: ({ text }) => steg?.(text.length) }), j = s.truncated ? null : tolka(s.text); if (!j) throw new Error('fel'); return j;
   }
-  return { kan, fraga, lat, kolla, tolka, mall, stavelser, KULISSER };
+  return { kan, fraga, lat, melodi, kolla, tolka, mall, stavelser, KULISSER };
 })();
 </script>
 <script>
@@ -2271,7 +2323,7 @@ const Spel = (() => {
   // ---------- En musikal som spelaren har skapat ----------
   async function spelaEgen(m) {
     await valjRekvisita(); spelar = true; $('topp').hidden = false; nyLogg(); blommor = 0; ge(0); pipaKvar = med === 'pipa'; Scen.rekv(med === 'mustasch' || med === 'ros' ? med : null);
-    Hjalte.egen = true; pjas = { namn: { ane: m.hjalte } }; m.roller.forEach(r => pjas.namn[r.figur] = r.namn); const alla = m.roller.map(r => r.figur), gamla = { ...S.val };
+    Hjalte.egen = true; pjas = { data: m, namn: { ane: m.hjalte } }; m.roller.forEach(r => pjas.namn[r.figur] = r.namn); const alla = m.roller.map(r => r.figur), gamla = { ...S.val };
     const V = { ...S.val, ane: m.kladsel, ensemble: m.ensemble, farg: m.farg, ton: m.ton }; S.val = V; $('steg').textContent = m.titel;
     try {
       Scen.fyr(0); Scen.tomScen(); Scen.satt(V); Scen.titel(m.titel); Scen.stamning(m.ton); Scen.zoom(); Scen.ridanDirekt(0); panel(''); await vanta(0.8);
@@ -2288,7 +2340,7 @@ const Spel = (() => {
         }
         if (a.missode) await missode(a.missode);
         await sagAlla(a.efter);
-        if (a.lat) { const med_ = alla.filter(x => x !== 'mor'); Scen.stallUpp(med_); if (alla.includes('mor')) { if (!Scen.fig.mor) Scen.in('mor', 6 * Scen.bredd, -0.4); Scen.ga('mor', 2, -0.4); } await vanta(1.2); await sjung(a.lat.melodi, { lat: Skapa.lat(a.lat), ens: 1, ton: m.ton }); Ljud.fx.applad(1.1, 2.6); Scen.jubla(1.1); Scen.kastaBlommor(6); await vanta(1.2); }
+        if (a.lat) { const med_ = alla.filter(x => x !== 'mor'); Scen.stallUpp(med_); if (alla.includes('mor')) { if (!Scen.fig.mor) Scen.in('mor', 6 * Scen.bredd, -0.4); Scen.ga('mor', 2, -0.4); } await vanta(1.2); await sjung(a.lat.egen ? (a.lat.egen.tempo < 96 ? 'minns' : 'stampen') : a.lat.melodi, { lat: Skapa.lat(a.lat), ens: 1, ton: m.ton }); Ljud.fx.applad(1.1, 2.6); Scen.jubla(1.1); Scen.kastaBlommor(6); await vanta(1.2); }
         if (nr === m.akter.length - 1) {
           Object.values(Scen.fig).forEach(f => { f.pose = 'jubel'; f.min = 'glad'; }); Scen.kastaBlommor(18); Scen.jubla(3); Ljud.fx.fanfar(); await vanta(1.8); if (m.slut) await berattar(m.slut); panel(''); Object.values(Scen.fig).forEach(f => f.pose = 'buga'); Ljud.fx.applad(1.4, 4); await vanta(1.8); Object.values(Scen.fig).forEach(f => f.pose = 'jubel'); await vanta(1); bild = Scen.bild(560, 420);
         }
@@ -2301,6 +2353,11 @@ const Spel = (() => {
   }
 
   // ---------- Chatten där nya musikaler byggs ----------
+  // Till pianot: alla sånger i den egna musikal som spelas, annars de sånger som har en egen melodi
+  function egnaSanger() {
+    const ut = {}; for (const m of S.musikaler) { if (pjas ? pjas.data !== m.data : m.sid && window.portal?.sparrade?.includes(m.sid)) continue; m.data.akter.forEach((a, i) => { if (a.lat && (pjas || a.lat.egen)) ut[`${m.id}-${i}`] = Skapa.lat({ ...a.lat, namn: a.lat.namn || `${m.data.titel} ${i + 1}` }); }); }
+    return ut;
+  }
   const chattar = {}; // chatten finns kvar tills sidan stängs, en per musikal
   function musikalChatt(id) {
     return lofte(ja => {
@@ -2311,7 +2368,7 @@ const Spel = (() => {
       const bubbla = (vem, text) => { const p = document.createElement('p'); p.className = 'cb ' + vem; p.textContent = text; log.append(p); log.scrollTop = log.scrollHeight; return p; };
       const knapp = (text, fn, k = 'liten') => { const b = document.createElement('button'); b.type = 'button'; b.className = k; b.textContent = text; b.onclick = fn; return b; };
       const kort = m => { const d = document.createElement('div'); d.className = 'cb kortet'; const h = document.createElement('strong'); h.textContent = m.data.titel; const s = document.createElement('span'); s.textContent = [m.data.hjalte, ...m.data.roller.map(r => r.namn)].join(', '); d.append(h, s, knapp(T('Spela musikalen'), () => stang({ spela: m.id }), 'stor')); log.append(d); log.scrollTop = log.scrollHeight; };
-      bubbla('claude', nu ? T('Vad vill du ändra i {0}?', nu.data.titel) : T('Hej! Jag är Musikalbyggaren, en AI. Vad ska din musikal handla om? Berätta gärna var den utspelar sig, vem som har huvudrollen och vad som går snett.'));
+      bubbla('claude', nu ? T('Vad vill du ändra i {0}?', nu.data.titel) : T('Hej! Jag är Musikalbyggaren, en AI. Vad ska din musikal handla om? Berätta gärna var den utspelar sig, vem som har huvudrollen och vad som går snett. Vill du att jag hittar på en ny melodi till en låt, så säg till.'));
       logg_.forEach(c => bubbla(c.vem, c.text)); if (nu) kort(nu);
       if (!nu && S.musikaler.length) { const d = document.createElement('div'); d.className = 'cb kortet'; const h = document.createElement('strong'); h.textContent = T('Dina musikaler'); d.append(h); S.musikaler.forEach(m => { const r = document.createElement('div'); r.className = 'crad'; const las = m.sid && window.portal?.sparrade?.includes(m.sid), namn = knapp(las ? `${m.data.titel}: ${T('Spärrad av en förälder')}` : m.data.titel, () => stang({ spela: m.id })); namn.disabled = !!las; r.append(namn, ...(las ? [] : [knapp(T('Ändra'), () => stang({ chatt: m.id }))]), knapp(T('Ta bort'), ev => { const b = ev.target; if (!b.dataset.s) { b.dataset.s = 1; b.textContent = T('Säker?'); return; } S.musikaler = S.musikaler.filter(x => x.id !== m.id); delete chattar[m.id]; spara(); r.remove(); })); d.append(r); }); log.append(d); }
       async function skicka(text) {
@@ -2321,7 +2378,7 @@ const Spel = (() => {
           logg_.push({ vem: 'barn', text }, { vem: 'claude', text: s.svar }); v.textContent = s.svar || T('Klart!'); v.classList.remove('jobbar');
           if (s.musikal) {
             if (nu) { nu.data = s.musikal; if (s.sid) nu.sid = s.sid; } else { if (S.musikaler.length >= 5) { bubbla('claude', T('Du har redan fem musikaler. Ta bort en för att spara en ny.')); return; } nu = { id: 'm' + Date.now().toString(36), data: s.musikal, ...(s.sid ? { sid: s.sid } : {}) }; S.musikaler.push(nu); chattar[nu.id] = logg_; delete chattar.ny; }
-            if (JSON.stringify(S).length > 52000) bubbla('claude', T('Det är nästan fullt. Ta bort en gammal musikal innan du bygger fler.')); spara(); kort(nu);
+            if (JSON.stringify(S).length > 52000) bubbla('claude', T('Det är nästan fullt. Ta bort en gammal musikal innan du bygger fler.')); if (s.tappade) bubbla('claude', T('En av melodierna gick inte att spela, så den låten har en av spelets melodier. Be om en ny melodi om du vill försöka igen.')); spara(); kort(nu);
           }
         } catch (x) { if (e.hidden || denna.signal.aborted) return; v.classList.remove('jobbar'); v.textContent = x?.code === 'rate_limited' ? T('Det går inte att bygga mer just nu. Försök igen senare.') : x?.visa || T('Det blev fel när musikalen skulle skrivas. Försök igen.'); t.value ||= text; }
         finally { jobb = null; if (!e.hidden) { f.querySelector('button').disabled = false; } }
@@ -2415,14 +2472,14 @@ const Spel = (() => {
       const r = await steg[i](); if (i < 5) { panel(''); Scen.ridan(0, 1.2); i = plan()[plan().indexOf(i) + 1]; S.steg = i; spara(); await vanta(1.1); } else if (r === 'igen') { S.steg = 5; } else break;
     }
   }
-  function bytSprak() { if (S.sprak !== 'sv') S.sprak = 'no'; Sprak.nu = S.sprak; document.documentElement.lang = S.sprak === 'no' ? 'nb' : 'sv'; document.title = T('Ane och fyren'); oversatt($('paus')); Scen.sprak(); }
+  function bytSprak() { if (S.sprak !== 'sv') S.sprak = 'no'; Sprak.nu = S.sprak; document.documentElement.lang = S.sprak === 'no' ? 'nb' : 'sv'; document.title = T('Ane och musikalen'); oversatt($('paus')); Scen.sprak(); }
   async function valjNiva() {
     const v = await sida(`<div class="kort"><h2>Hur svåra ska sången och dansen vara?</h2><p>Du kan ändra när du vill, i pausen eller i inställningarna.</p><div class="reglage">${Object.entries(REGLER.svarighet).map(([id, o]) => `<button data-v="${id}" class="${id === S.niva ? 'valt' : ''}"><span><b>${o.namn}</b><br><span>${o.hur}</span></span></button>`).join('')}</div><button class="liten" data-v="x">Tillbaka</button></div>`);
     if (v === 'x') return false; S.niva = v; return true;
   }
   async function valjNamn() {
     let falt; const v = await sida(`<div class="kort"><h2>Vad ska huvudpersonen heta?</h2><p>I manuset heter hon A\u2060ne, men du kan hitta på ett eget namn. Det går att byta i inställningarna.</p><label class="dold" for="hjaltenamn">Namn</label><input id="hjaltenamn" type="text" maxlength="16" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done"><button class="stor" data-v="ok">Klar</button><button class="liten" data-v="x">Tillbaka</button></div>`, () => { falt = $('hjaltenamn'); falt.value = S.hjalte; falt.onfocus = () => falt.select(); });
-    if (v === 'x') return false; S.hjalte = Hjalte.namn = Hjalte.stada(falt.value); document.title = T('Ane och fyren'); Scen.sprak(); return true;
+    if (v === 'x') return false; S.hjalte = Hjalte.namn = Hjalte.stada(falt.value); document.title = T('Ane och musikalen'); Scen.sprak(); return true;
   }
   function pausNiva() { const k = $('nivaknapp'); k.textContent = T('Svårighet: {0}', T(niva().namn)); }
   async function nyRoll() {
@@ -2432,7 +2489,7 @@ const Spel = (() => {
   async function meny() {
     spelar = false; pausad = false; $('paus').hidden = true; $('topp').hidden = true; $('sida').hidden = true; lasIn(); bytSprak(); Ljud.satt(S.ljud); ljudIkon(); Scen.enkel(S.enkel);
     Scen.fyr(0); Scen.tomScen(); Scen.satt(S.val); Scen.kuliss(1, S.val.akt1); Scen.stamning(S.val.ton, 1); Scen.brett(true); Scen.zoom(); Scen.stallUpp(['majken', 'tore', 'idris', 'frost']); Scen.fig.ane.pose = 'vinka'; Scen.ridan(1, 0.5); 
-    const v = await sida(`<div class="meny"><h1>Ane och fyren</h1><p>${S.roll ? S.premiarer ? T(S.premiarer === 1 ? '{0} premiär, som mest {1} blommor' : '{0} premiärer, som mest {1} blommor', S.premiarer, S.bast) : T('Nästa: {0}', T(STEG[S.steg])) : 'Stå på scenen eller styr den från kulissen.'}</p><button class="stor" data-v="${S.roll ? 'forts' : 'ny'}">${S.roll ? S.premiarer ? 'Spela premiären' : 'Fortsätt' : 'Börja'}</button>${S.roll ? '<button class="liten" data-v="valj">Välj steg eller roll</button>' : ''}<div class="par"><button class="liten" data-v="forrad">${T('Rekvisita {0}/{1}', S.rekvisita.length, REKVISITA.length)}</button><button class="liten" data-v="inst">Inställningar</button>${S.premiarer && (Skapa.kan() || S.musikaler.length) ? '<button class="liten" data-v="bygg">Nya musikaler</button>' : ''}</div><div class="sprak" role="group" aria-label="Språk"><button data-v="no" lang="no" aria-pressed="${S.sprak === 'no'}">Norsk</button><button data-v="sv" lang="sv" aria-pressed="${S.sprak !== 'no'}">Svenska</button></div></div>`, () => Scen.panel($('sida').firstChild.offsetHeight + 12), 'start');
+    const v = await sida(`<div class="meny"><h1>Ane och musikalen</h1><p>${S.roll ? S.premiarer ? T(S.premiarer === 1 ? '{0} premiär, som mest {1} blommor' : '{0} premiärer, som mest {1} blommor', S.premiarer, S.bast) : T('Nästa: {0}', T(STEG[S.steg])) : 'Stå på scenen eller styr den från kulissen.'}</p><button class="stor" data-v="${S.roll ? 'forts' : 'ny'}">${S.roll ? S.premiarer ? 'Spela premiären' : 'Fortsätt' : 'Börja'}</button>${S.roll ? '<button class="liten" data-v="valj">Välj steg eller roll</button>' : ''}<div class="par"><button class="liten" data-v="forrad">${T('Rekvisita {0}/{1}', S.rekvisita.length, REKVISITA.length)}</button><button class="liten" data-v="inst">Inställningar</button>${S.premiarer && (Skapa.kan() || S.musikaler.length) ? '<button class="liten" data-v="bygg">Nya musikaler</button>' : ''}</div><div class="sprak" role="group" aria-label="Språk"><button data-v="no" lang="no" aria-pressed="${S.sprak === 'no'}">Norsk</button><button data-v="sv" lang="sv" aria-pressed="${S.sprak !== 'no'}">Svenska</button></div></div>`, () => Scen.panel($('sida').firstChild.offsetHeight + 12), 'start');
     if (!['inst', 'forrad', 'bygg', 'no', 'sv'].includes(v)) { lasIn(); Scen.brett(false); }
     if (v === 'no' || v === 'sv') { S.sprak = v; spara(); return; }
     if (v === 'ny') return nyRoll();
@@ -2463,7 +2520,7 @@ const Spel = (() => {
     });
     for (const h of ['pointerdown', 'pointerup', 'touchend', 'click']) addEventListener(h, () => { if (!pausad) Ljud.starta(); }, true); // olika webbläsare släpper på ljudet vid olika händelser
     const bort = () => paus(true); addEventListener('blur', bort); document.addEventListener('visibilitychange', () => document.hidden && bort());
-    $('pausknapp').onclick = () => paus(true); $('forts').onclick = () => paus(false); $('nivaknapp').onclick = () => { const l = Object.keys(REGLER.svarighet), nu = l.find(x => REGLER.svarighet[x] === niva()); S.niva = l[(l.indexOf(nu) + 1) % l.length]; pausNiva(); spara(); }; $('pianoknapp').onclick = () => Piano.oppna(() => $('forts').focus());
+    $('pausknapp').onclick = () => paus(true); $('forts').onclick = () => paus(false); $('nivaknapp').onclick = () => { const l = Object.keys(REGLER.svarighet), nu = l.find(x => REGLER.svarighet[x] === niva()); S.niva = l[(l.indexOf(nu) + 1) % l.length]; pausNiva(); spara(); }; $('pianoknapp').onclick = () => { Noter.satt(egnaSanger()); Piano.oppna(() => $('forts').focus(), !!pjas); };
     $('avsluta').onclick = () => { pausad = false; $('paus').hidden = true; spelar = false; avbrytAllt(); };
     $('ljud').onclick = () => { S.ljud = !S.ljud; Ljud.satt(S.ljud); ljudIkon(); spara(); };
     requestAnimationFrame(loop); $('laddar').remove(); kor();
