@@ -68,6 +68,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .lista{list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}
 .lista li{padding:10px 12px;border-radius:12px;background:#ece0c2;color:#56605f}.lista li.har{background:#fff;color:var(--black);box-shadow:inset 0 0 0 2px var(--massing)}
 .lista b{display:block}
+.kort input{display:block;width:100%;margin:10px 0 14px;font:inherit;font-size:22px;padding:12px 16px;border:2px solid #b9a878;border-radius:14px;background:#fff;color:var(--black)}.kort input:focus{outline:3px solid var(--ridan);outline-offset:1px}
 .reglage{display:grid;gap:8px;margin:8px 0}.reglage button{display:flex;justify-content:space-between;gap:12px;align-items:center;width:100%;background:#fff;border-radius:14px;padding:10px 16px;border:2px solid #d8c9a5;text-align:left}
 #akt{position:fixed;inset:0;display:grid;place-content:center;text-align:center;z-index:6;pointer-events:none;opacity:0;transition:opacity .5s;text-shadow:0 3px 16px #000}
 #akt h2{font-size:clamp(38px,11vw,68px);color:#ffe9b8}#akt p{font-size:21px}
@@ -926,16 +927,29 @@ const NORSK = {
  "Testa ljudet": "Test lyden",
  "Spela en fanfar": "Spill en fanfare",
  "Spelas nu. Hörs inget: höj volymen": "Spilles nå. Hører du ingenting: skru opp lyden",
- "Webbläsaren stoppar ljudet": "Nettleseren stopper lyden"
+ "Webbläsaren stoppar ljudet": "Nettleseren stopper lyden",
+ "Vad ska huvudpersonen heta?": "Hva skal hovedpersonen hete?",
+ "I manuset heter hon A\u2060ne, men du kan hitta på ett eget namn. Det går att byta i inställningarna.": "I manuset heter hun A\u2060ne, men du kan finne på et eget navn. Du kan bytte i innstillingene.",
+ "Namn": "Navn",
+ "Huvudperson": "Hovedperson"
 };
 const Sprak = { nu: 'no' };
+// Huvudpersonens namn. Texterna är skrivna med Ane, och T() byter till spelarens namn. egen = en skapad musikal spelas, och då gäller dess egna namn.
+const Hjalte = {
+  namn: 'Ane', egen: false,
+  stada(v) { const s = String(v ?? '').normalize('NFC').replace(/[^\p{L}\p{M} '’-]/gu, '').replace(/\s+/g, ' ').replace(/^[ '’-]+|[ '’-]+$/g, ''), k = [...s].slice(0, 16).join('').trim(); return k ? k[0].toUpperCase() + k.slice(1) : 'Ane'; },
+  i(t) {
+    if (this.egen || this.namn === 'Ane') return t; const n = this.namn.replace(/A(?=ne(?![\p{L}]))/gu, 'A\u2060'); // osynligt tecken, så att till exempel Ane-Marie inte byts en gång till
+    return t.replace(/(?<![\p{L}])Ane(s?)(?![\p{L}])/gu, (_, s) => n + (s && !/[sxz]$/i.test(n) ? 's' : ''));
+  },
+};
 // Översätter en text till det valda språket
-function T(s, ...a) { let t = Sprak.nu === 'no' ? NORSK[s] ?? ((window.saknas ??= new Set()).add(s), s) : s; a.forEach((x, i) => { t = t.replace(`{${i}}`, x); }); return t; }
+function T(s, ...a) { let t = Sprak.nu === 'no' ? NORSK[s] ?? ((window.saknas ??= new Set()).add(s), s) : s; t = Hjalte.i(t); a.forEach((x, i) => { t = t.replace(`{${i}}`, x); }); return t; }
 // Översätter alla textbitar i en del av sidan
 function oversatt(el) {
   const w = document.createTreeWalker(el, 4); let n;
   while ((n = w.nextNode())) { const o = n._sv ??= n.textContent, k = o.trim(); if (/[a-zåäö]/i.test(k)) n.textContent = o.replace(k, () => T(k)); }
-  el.querySelectorAll('[aria-label]').forEach(e => { const o = e._sv ??= e.getAttribute('aria-label'); if (NORSK[o]) e.setAttribute('aria-label', T(o)); });
+  el.querySelectorAll('[aria-label]').forEach(e => { const o = e._sv ??= e.getAttribute('aria-label'); if (NORSK[o] || /\bAne/.test(o)) e.setAttribute('aria-label', T(o)); });
 }
 const Ord = T; // samma sak i scenkoden, där T betyder THREE
 </script>
@@ -1906,13 +1920,14 @@ const Spel = (() => {
   const STEG = ['Audition', 'Regimöte', 'Ateljén', 'Repetition', 'Genrep', 'Premiär'];
 
   // ---------- Sparning ----------
-  const nytt = () => ({ v: 1, steg: 0, val: { ane: 'troja', ensemble: 'fiskar', farg: 'hamn', akt1: 'mane', akt2: 'krokig', akt3: 'stjarnor', plats: 'bage', steg: 'vagen', ton: 'varm', ridan: 'langsamt', audition: 'modigt' }, rekvisita: [], musikaler: [], toner: [], himlar: [], premiarer: 0, bast: 0, roll: null, fordrojning: 0, niva: null, enkel: false, ljud: true, sprak: 'no' });
+  const nytt = () => ({ v: 1, hjalte: 'Ane', steg: 0, val: { ane: 'troja', ensemble: 'fiskar', farg: 'hamn', akt1: 'mane', akt2: 'krokig', akt3: 'stjarnor', plats: 'bage', steg: 'vagen', ton: 'varm', ridan: 'langsamt', audition: 'modigt' }, rekvisita: [], musikaler: [], toner: [], himlar: [], premiarer: 0, bast: 0, roll: null, fordrojning: 0, niva: null, enkel: false, ljud: true, sprak: 'no' });
   let S = nytt(), last = false;
   const plan = () => ROLLER[S.roll || 'bada'].plan, regi = () => S.roll === 'regi';
   function lasIn() {
     if (last) return; let d; try { d = window.portal?.data; } catch { /* ingen portal */ }
     if (typeof d === 'string') try { d = JSON.parse(d); } catch { d = null; }
     if (d && typeof d === 'object' && d.v === 1) { const n = nytt(); S = { ...n, ...d, val: { ...n.val, ...d.val } }; last = true; }
+    S.hjalte = Hjalte.namn = Hjalte.stada(S.hjalte);
     S.musikaler = (Array.isArray(S.musikaler) ? S.musikaler : []).map(m => { const d = Skapa.kolla(m?.data); return d && { id: String(m.id), data: d }; }).filter(Boolean).slice(0, 5);
     for (const k in VAL) if (!VAL[k].val.some(v => v.id === S.val[k])) S.val[k] = nytt().val[k];
     if (!REGLER.svarighet[S.niva]) S.niva = S.lugn ? 'latt' : null; delete S.lugn; // äldre sparningar
@@ -1929,7 +1944,7 @@ const Spel = (() => {
   class Avbrott extends Error {}
   const lofte = f => new Promise((ja, nej) => { const a = { nej }; avbryt.push(a); f(v => { avbryt = avbryt.filter(x => x !== a); ja(v); }); });
   const vanta = s => lofte(ja => vantar.push({ s, ja }));
-  function avbrytAllt() { $('chatt').hidden = true; Scen.snofall(false); if (pjas) { pjas = null; Scen.titel(null); } med = null; pipaKvar = false; Scen.rekv(null); const a = avbryt; avbryt = []; vantar = []; tick = []; stoppaLat?.(); narbild = false; a.forEach(x => x.nej(new Avbrott())); $('panel').innerHTML = ''; $('akt').style.opacity = 0; tangent = null; }
+  function avbrytAllt() { $('chatt').hidden = true; Scen.snofall(false); if (pjas) { pjas = null; Hjalte.egen = false; Scen.titel(null); } med = null; pipaKvar = false; Scen.rekv(null); const a = avbryt; avbryt = []; vantar = []; tick = []; stoppaLat?.(); narbild = false; a.forEach(x => x.nej(new Avbrott())); $('panel').innerHTML = ''; $('akt').style.opacity = 0; tangent = null; }
   let tangent = null, stoppaLat = null, forra = 0;
   function loop(t) {
     requestAnimationFrame(loop);
@@ -2254,7 +2269,7 @@ const Spel = (() => {
   // ---------- En musikal som spelaren har skapat ----------
   async function spelaEgen(m) {
     await valjRekvisita(); spelar = true; $('topp').hidden = false; nyLogg(); blommor = 0; ge(0); pipaKvar = med === 'pipa'; Scen.rekv(med === 'mustasch' || med === 'ros' ? med : null);
-    pjas = { namn: { ane: m.hjalte } }; m.roller.forEach(r => pjas.namn[r.figur] = r.namn); const alla = m.roller.map(r => r.figur), gamla = { ...S.val };
+    Hjalte.egen = true; pjas = { namn: { ane: m.hjalte } }; m.roller.forEach(r => pjas.namn[r.figur] = r.namn); const alla = m.roller.map(r => r.figur), gamla = { ...S.val };
     const V = { ...S.val, ane: m.kladsel, ensemble: m.ensemble, farg: m.farg, ton: m.ton }; S.val = V; $('steg').textContent = m.titel;
     try {
       Scen.fyr(0); Scen.tomScen(); Scen.satt(V); Scen.titel(m.titel); Scen.stamning(m.ton); Scen.zoom(); Scen.ridanDirekt(0); panel(''); await vanta(0.8);
@@ -2280,7 +2295,7 @@ const Spel = (() => {
       await sida(`<article class="kort tidning"><div class="huvud">Filtvets Allehanda</div><h2>${m.titel}</h2><p>${m.recension}</p><div class="siffror"><span><b>${blommor}</b> <i>blommor</i></span><span><b>${logg.traff}</b> ${T('av')} ${logg.noter} ${T(regi() ? 'signaler i tid' : 'steg i takt')}</span></div><button class="stor" data-v="1">Se affischen</button></article>`);
       const ord = m.titel.split(' '), h = Math.ceil(ord.length / 2), af = affisch(bild, [ord.slice(0, h).join(' '), ord.slice(h).join(' ')], T('En helt ny musikal'), T('Idé och huvudroll:'));
       return await sida('<div class="slut" style="width:min(100%,460px)"><div id="af"></div><div class="par" style="margin-top:12px"><button class="stor" data-v="igen">Spela igen</button><button class="liten" data-v="chatt">Ändra musikalen</button></div><button class="liten" data-v="x" style="margin-top:10px">Till menyn</button></div>', () => $('af').append(af));
-    } finally { S.val = gamla; pjas = null; med = null; Scen.rekv(null); Scen.titel(null); }
+    } finally { S.val = gamla; pjas = null; Hjalte.egen = false; med = null; Scen.rekv(null); Scen.titel(null); }
   }
 
   // ---------- Chatten där nya musikaler byggs ----------
@@ -2403,10 +2418,14 @@ const Spel = (() => {
     const v = await sida(`<div class="kort"><h2>Hur svåra ska sången och dansen vara?</h2><p>Du kan ändra när du vill, i pausen eller i inställningarna.</p><div class="reglage">${Object.entries(REGLER.svarighet).map(([id, o]) => `<button data-v="${id}" class="${id === S.niva ? 'valt' : ''}"><span><b>${o.namn}</b><br><span>${o.hur}</span></span></button>`).join('')}</div><button class="liten" data-v="x">Tillbaka</button></div>`);
     if (v === 'x') return false; S.niva = v; return true;
   }
+  async function valjNamn() {
+    let falt; const v = await sida(`<div class="kort"><h2>Vad ska huvudpersonen heta?</h2><p>I manuset heter hon A\u2060ne, men du kan hitta på ett eget namn. Det går att byta i inställningarna.</p><label class="dold" for="hjaltenamn">Namn</label><input id="hjaltenamn" type="text" maxlength="16" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done"><button class="stor" data-v="ok">Klar</button><button class="liten" data-v="x">Tillbaka</button></div>`, () => { falt = $('hjaltenamn'); falt.value = S.hjalte; falt.onfocus = () => falt.select(); });
+    if (v === 'x') return false; S.hjalte = Hjalte.namn = Hjalte.stada(falt.value); document.title = T('Ane och fyren'); Scen.sprak(); return true;
+  }
   function pausNiva() { const k = $('nivaknapp'); k.textContent = T('Svårighet: {0}', T(niva().namn)); }
   async function nyRoll() {
     const r = await sida(`<div class="kort"><h2>Vad vill du göra?</h2><div class="reglage">${Object.entries(ROLLER).map(([id, o]) => `<button data-v="${id}"><span><b>${o.namn}</b><br>${o.hur}</span></button>`).join('')}</div><p class="not">Berättelsen är påhittad, men Filtvet fyr finns på riktigt. Den står vid Oslofjorden, i Asker i Norge.</p><button class="liten" data-v="x">Tillbaka</button></div>`);
-    if (r === 'x') return; if (!await valjNiva()) return; S.roll = r; S.steg = plan()[0]; blommor = 0; spara(); await prolog(); return spela(S.steg);
+    if (r === 'x') return; if (!await valjNamn()) return; if (!await valjNiva()) return; S.roll = r; S.steg = plan()[0]; blommor = 0; spara(); await prolog(); return spela(S.steg);
   }
   async function meny() {
     spelar = false; pausad = false; $('paus').hidden = true; $('topp').hidden = true; $('sida').hidden = true; lasIn(); bytSprak(); Ljud.satt(S.ljud); ljudIkon(); Scen.enkel(S.enkel);
@@ -2419,7 +2438,7 @@ const Spel = (() => {
     if (v === 'valj') { const n = S.premiarer ? 6 : S.steg + 1; const w = await sida(`<div class="kort"><h2>Välj steg</h2><p>${T('Du är {0} i den här uppsättningen.', T(ROLLER[S.roll || 'bada'].namn).toLowerCase())}</p><div class="reglage">${plan().filter(i => i < n).map(i => `<button data-v="${i}">${STEG[i]}</button>`).join('')}</div><button class="stor" data-v="roll">Ny uppsättning, välj roll</button><button class="liten" data-v="prolog">Hör berättelsen igen</button><button class="liten" data-v="x">Tillbaka</button></div>`); if (w === 'prolog') return prolog(); if (w === 'roll') return nyRoll(); if (w !== 'x') return spela(+w); }
     if (v === 'bygg') return verkstad();
     if (v === 'forrad') { const h = await sida(`<div class="kort" style="width:min(100%,620px)"><h2>Rekvisitaförrådet</h2><ul class="lista">${REKVISITA.map(r => `<li class="${S.rekvisita.includes(r.id) ? 'har' : ''}"><b>${S.rekvisita.includes(r.id) ? r.namn : 'Tom hylla'}</b><span>${S.rekvisita.includes(r.id) ? r.gor : r.hur}</span></li>`).join('')}</ul><p class="not">Före premiären får du välja en sak att ta med på scenen.</p>${S.rekvisita.includes('nyckel') ? `<button class="liten" data-v="hemlig" ${julafton() ? '' : 'disabled'}>${julafton() ? 'Lås upp fyren' : 'Fyren öppnar på julafton'}</button>` : ''}<button class="stor" data-v="x">Stäng</button></div>`); if (h === 'hemlig') { spelar = true; $('topp').hidden = false; $('antal').textContent = blommor; await hemlig(); } }
-    if (v === 'inst') { for (;;) { const k = await sida(`<div class="kort"><h2>Inställningar</h2><div class="reglage"><button data-v="niva"><span>Sång och dans</span><b>${niva().namn}</b></button><button data-v="ljud"><span>Ljud</span><b>${S.ljud ? 'På' : 'Av'}</b></button><button data-v="test"><span>Testa ljudet</span><b>${S.ljudtest || 'Spela en fanfar'}</b></button><button data-v="enkel"><span>Grafik</span><b>${S.enkel ? 'Enkel, för äldre enheter' : 'Full'}</b></button></div><button class="stor" data-v="x">Klar</button></div>`); if (k === 'x') break; if (k === 'niva') { await valjNiva(); spara(); continue; } if (k === 'test') { S.ljud = true; Ljud.satt(true); ljudIkon(); const ok = await Ljud.redo(1500); Ljud.fx.fanfar(); S.ljudtest = ok ? 'Spelas nu. Hörs inget: höj volymen' : 'Webbläsaren stoppar ljudet'; continue; } S[k] = !S[k]; if (k === 'ljud') { Ljud.satt(S.ljud); ljudIkon(); } if (k === 'enkel') Scen.enkel(S.enkel); spara(); } }
+    if (v === 'inst') { for (;;) { const k = await sida(`<div class="kort"><h2>Inställningar</h2><div class="reglage"><button data-v="namn"><span>Huvudperson</span><b>Ane</b></button><button data-v="niva"><span>Sång och dans</span><b>${niva().namn}</b></button><button data-v="ljud"><span>Ljud</span><b>${S.ljud ? 'På' : 'Av'}</b></button><button data-v="test"><span>Testa ljudet</span><b>${S.ljudtest || 'Spela en fanfar'}</b></button><button data-v="enkel"><span>Grafik</span><b>${S.enkel ? 'Enkel, för äldre enheter' : 'Full'}</b></button></div><button class="stor" data-v="x">Klar</button></div>`); if (k === 'x') break; if (k === 'namn') { await valjNamn(); spara(); continue; } if (k === 'niva') { await valjNiva(); spara(); continue; } if (k === 'test') { S.ljud = true; Ljud.satt(true); ljudIkon(); const ok = await Ljud.redo(1500); Ljud.fx.fanfar(); S.ljudtest = ok ? 'Spelas nu. Hörs inget: höj volymen' : 'Webbläsaren stoppar ljudet'; continue; } S[k] = !S[k]; if (k === 'ljud') { Ljud.satt(S.ljud); ljudIkon(); } if (k === 'enkel') Scen.enkel(S.enkel); spara(); } }
   }
   async function kor() { for (;;) { try { await meny(); } catch (e) { if (!(e instanceof Avbrott)) { console.error(e); avbrytAllt(); } } } }
 
@@ -2433,6 +2452,7 @@ const Spel = (() => {
     addEventListener('resize', () => { Scen.storlek(); if (spelar) matPanel(); });
     addEventListener('keydown', e => {
       if (Piano.oppet || !$('chatt').hidden) return;
+      if (e.target?.tagName === 'INPUT') { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); e.target.blur(); document.querySelector('#sida [data-v=ok]')?.click(); } return; } // namnrutan: låt spelaren skriva
       if (e.key === 'Escape' && spelar) { paus(!pausad); return; }
       if (pausad) return;
       const k = { ArrowLeft: 'vanster', a: 'vanster', A: 'vanster', ArrowRight: 'hoger', d: 'hoger', D: 'hoger', ArrowUp: 'upp', w: 'upp', W: 'upp', ' ': 'upp', Enter: 'ok', 1: 0, 2: 1, 3: 2 }[e.key];

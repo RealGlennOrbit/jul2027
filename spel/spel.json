@@ -24,6 +24,7 @@
     "titel": "Ane och fyren",
     "text": "Sätt upp en musikal, från audition till premiär.",
     "emoji": "🎭",
+    "musikalbygge": true,
     "bild": "bild.jpg",
     "byggom": false,
     "slaihop": {

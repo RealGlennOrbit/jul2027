@@ -15,7 +15,7 @@ Barnens spelportal. Sidorna här är öppna för alla: skriv aldrig barnens namn
 1. Lägg spelet i `spel/<id>/index.html`. Id får innehålla a–z, siffror och bindestreck.
 2. Lägg till en rad i `spel/spel.json` med `id`, `titel` och `emoji`. `bild` är en kvadratisk bild i spelets mapp och kan utelämnas.
 3. Sätt `byggom` till `true` om barnen får bygga om spelet. Filen får då vara högst 150 kB.
-4. Sätt `banbygge` till `true` om spelet får chatta med Banbyggaren. Det kräver filen `banor.php` bredvid `api.php` på webbhotellet.
+4. Sätt `banbygge` till `true` om spelet får chatta med Banbyggaren. Det kräver filen `banor.php` bredvid `api.php` på webbhotellet. `musikalbygge` gör samma sak för Musikalbyggaren i Ane och fyren och kräver `musikal.php`.
 5. Sätt `speldata` till `true` om spelet behöver en stor datafil som inte ska ligga öppet här. Den heter `data/speldata_<id>.php` på webbhotellet och lämnas ut av `speldata.php` bredvid `api.php`. Spelet läser den i `window.portal.speldata`.
 6. Välj på föräldrasidan vilket barn som ska se spelet.
 

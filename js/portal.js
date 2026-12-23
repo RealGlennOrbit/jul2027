@@ -48,7 +48,7 @@ async function spela(s, utkast = false) {
     const [html, data, speldata] = await Promise.all([s.start ? hamtaSpelfil(s.id) : anrop('spela', { spel: s.id, utkast }, token).then(r => r.html), utkast ? null : framsteg.oppna(), s.start && s.speldata && !testlage ? hamtaSpeldata(s.id, token) : null]);
     Object.assign(lada, { framsteg, utkast, spel: s, fel: '', sist: performance.now(), puls: 0, varnat: 0 });
     $('#spelnamn').textContent = s.titel; $('#spelvy').hidden = false; document.body.classList.add('spelar'); $('#varning').hidden = true;
-    lada.ruta = skapaSpelruta($('#spelplats'), { html, titel: s.titel, data, speldata, spara: d => { if (!utkast) framsteg.spara(d); }, fel: t => { lada.fel ||= t; }, byggBana: s.start && s.banbygge && !testlage && lage.verkstad ? (text, bana) => bestallBana(text, bana, token) : null });
+    lada.ruta = skapaSpelruta($('#spelplats'), { html, titel: s.titel, data, speldata, spara: d => { if (!utkast) framsteg.spara(d); }, fel: t => { lada.fel ||= t; }, byggBana: s.start && s.banbygge && !testlage && lage.verkstad ? (text, bana) => bestallBana(text, bana, token) : null, musikal: s.start && s.musikalbygge && !testlage && lage.verkstad ? f => bestallMusikal(f, token) : null });
     lada.tick = setInterval(tick, 1000); tick(); puls();
   } catch (e) { pagar = null; if (e.typ === 'token') return starta(); throw e; }
 }
