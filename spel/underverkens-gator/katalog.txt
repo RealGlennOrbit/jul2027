@@ -1,0 +1,105 @@
+Åk 1–3
+antal: Räkna antal
+plus10: Plus 0–10
+minus10: Minus 0–10
+tiokompisar: Tiokompisar
+former: Former
+lage: Lägesord
+plus20: Plus 11–20
+plusover: Plus över 10
+minusover: Minus över 10
+dubbelt: Dubbelt och hälften
+klocka1: Klockan: hel och halv
+likhet1: Likhetstecknet
+monster: Mönster
+saga1: Textuppgifter upp till 20
+tiotal: Tiotal och ental
+huvud100: Huvudräkning 0–100
+pengar: Pengar
+diagram1: Diagram
+slump: Slump
+huvud100over: Plus och minus med övergång
+tabell2510: 2:ans, 5:ans och 10:ans tabell
+symmetri: Symmetri
+kroppar: Kroppar
+brakbild: Bråk i bilder
+likhet2: Obekanta tal
+tusen: Tal upp till 1000
+tabell34: 3:ans och 4:ans tabell
+division: Division
+matning: Mätning
+klocka2: Klockan: kvart
+hundratal: Hundratal i huvudet
+uppsplus: Uppställning plus
+uppsminus: Uppställning minus
+brakav: Bråk av antal
+skala: Skala
+rimlig: Rimlighet
+saga2: Textuppgifter i flera steg
+minuter: Tid och minuter
+
+Åk 4–6
+stora1: Tal upp till 10 000
+avrunda1: Avrunda till tiotal och hundratal
+storhuvud1: Plus och minus med hela tiotal
+tabell69: Tabellerna 6, 7, 8 och 9
+storupps1: Uppställning upp till 10 000
+tio1: Gånger och delat med 10 och 100
+foljd1: Talföljder
+omkrets: Omkrets
+enhet1: Byt enhet
+tid1: Hur lång tid tar det?
+brakjmf: Jämför bråk
+problem1: Problem i två steg
+stora2: Tal upp till 100 000
+ganger1: Gånger med tvåsiffriga tal
+div1: Dela större tal
+prio1: Gånger före plus och minus
+area1: Area av rektanglar
+brakav1: En del av ett antal
+braklika: Lika stora bråk
+decjmf: Jämför decimaltal
+koord1: Koordinatsystem
+avrunda2: Avrunda till tusental
+storhuvud2: Plus och minus med hela hundratal
+ganger2: Gånger med tresiffriga tal
+rest: Division med rest
+decpm1: Plus och minus med tiondelar
+ekv1: Ekvationer
+vinkel1: Rät, spetsig och trubbig
+medel: Medelvärde
+cirkel: Radie och diameter
+linjediagram: Linjediagram
+problem2: Klurigare problem
+neg1: Under noll
+bdp: Bråk, decimaltal och procent
+procent1: 10, 25 och 50 procent
+brakpm: Plus och minus med bråk
+skalaplan: Skala på ritningar
+chans: Sannolikhet
+tid2: Tid över flera timmar
+prio2: Räkna med parenteser
+decpm2: Plus och minus med hundradelar
+decganger: Gånger med decimaltal
+tio2: Gånger och delat med 1000
+volym: Volym
+median: Median
+typvarde: Typvärde
+foljd2: Hitta regeln
+uttryck: Uttryck med bokstäver
+brakav2: Flera delar av ett antal
+div2: Dela tresiffriga tal
+procent2: Rea och prishöjningar
+ekv2: Ekvationer i två steg
+fart: Sträcka, tid och fart
+area2: Area av trianglar
+vinkel2: Räkna ut vinklar
+neg2: Räkna med negativa tal
+koord2: Koordinater under noll
+enhet2: Enheter med decimaltal
+komb: Kombinationer
+ganger3: Tvåsiffrigt gånger tvåsiffrigt
+problem3: Problem i flera steg
+stora3: Tal upp till en miljon
+tio3: Decimaltal gånger 10, 100 och 1000
+storupps2: Uppställning upp till 100 000

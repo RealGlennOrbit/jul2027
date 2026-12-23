@@ -48,5 +48,22 @@
       "bast": "lagst",
       "utm": "union"
     }
+  },
+  {
+    "id": "underverkens-gator",
+    "titel": "Underverkens gåtor",
+    "text": "Lös gåtorna i antikens sju underverk och bygg egna matterum.",
+    "emoji": "🏛️",
+    "rumsbygge": true,
+    "bild": "bild.jpg",
+    "byggom": false,
+    "slaihop": {
+      "framsteg": "hogst",
+      "oppet": "hogst",
+      "stats": "skillnad",
+      "sett": "union",
+      "rum": "pernyckel",
+      "rumstjarnor": "hogst"
+    }
   }
 ]
