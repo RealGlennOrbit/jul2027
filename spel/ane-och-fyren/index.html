@@ -44,7 +44,8 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #knappar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0}
 #knappar button{height:clamp(58px,11vh,88px);display:grid;place-items:center;color:#10252b;touch-action:none}
 #knappar button:first-child{border-radius:0 0 0 18px}#knappar button:last-child{border-radius:0 0 18px 0}
-#knappar button.ner{filter:brightness(1.25)}
+#knappar button.ner{filter:brightness(1.3);box-shadow:inset 0 0 0 5px #fff}
+#slagknapp{min-height:130px;touch-action:none}#slagknapp.slagen{animation:slagen .25s}@keyframes slagen{0%{box-shadow:inset 0 0 0 8px #fff;transform:scale(.96)}100%{box-shadow:inset 0 0 0 0 #fff}}.prickar{display:flex;gap:6px;justify-content:center;margin:4px 0 12px}.prickar i{width:14px;height:14px;border-radius:50%;background:#0002}.prickar i.traff{background:#3f9a5c}
 #knappar svg{width:42px;height:42px}#knappar span{display:grid;justify-items:center;line-height:1}#knappar span svg{width:30px;height:30px}.reglage .valt{border-color:var(--ridan);background:#ffe9d6}
 #omdome{position:absolute;left:0;right:0;top:46%;text-align:center;font-family:Limelight,Georgia,serif;font-size:27px;pointer-events:none;text-shadow:0 2px 8px #000;opacity:0;transition:opacity .25s}
 #sida{position:fixed;inset:0;z-index:8;overflow:auto;background:#06181dd9;display:grid;place-items:center;padding:16px}
@@ -462,13 +463,15 @@ const NORSK = {
  "Bra": "Bra",
  "De väntar!": "De venter!",
  "Hoppla!": "Oi sann!",
- "Först ställer vi in takten. Blunda, lyssna på klicken och tryck på varje klick.": "Først stiller vi inn takten. Lukk øynene, lytt til klikkene og trykk på hvert klikk.",
+ "Först ställer vi in takten. Lyssna på klicken och tryck på varje klick. Ljudet måste vara på.": "Først stiller vi inn takten. Lytt til klikkene og trykk på hvert klikk. Lyden må være på.",
+ "Tryck i takt med klicken": "Trykk i takt med klikkene", "Försök igen": "Prøv igjen", "Följ färgerna på skärmen i stället": "Følg fargene på skjermen i stedet", "För tidigt": "For tidlig",
+ "Jag fick inte så många tryck. Hör du klicken? Höj volymen och stäng av ljudlöst läge.": "Jeg fikk ikke så mange trykk. Hører du klikkene? Skru opp lyden og slå av lydløs modus.",
+ "Trycken kom lite olika. Vill du försöka en gång till?": "Trykkene kom litt ulikt. Vil du prøve en gang til?",
  "Jag är redo": "Jeg er klar",
- "Åtta klick": "Åtte klikk",
+ "Tolv klick": "Tolv klikk",
  "Hoppa över": "Hopp over",
  "Takten brukar stämma ändå": "Takten pleier å stemme likevel",
  "Perfekt. Nu går klockan lika för oss båda.": "Perfekt. Nå går klokka likt for oss begge.",
- "Vi kör på husets klocka. Den brukar stämma.": "Vi bruker husets klokke. Den pleier å stemme.",
  "Välkommen till Filtvets teater. Jag heter Siv och är inspicient. Det betyder att jag vet var allting är.": "Velkommen til Filtvet teater. Jeg heter Siv og er inspisient. Det betyr at jeg vet hvor alt er.",
  "Vi ska sätta upp en ny musikal, och vi letar efter någon som kan spela Ane. Hon vill tända en slocknad fyr.": "Vi skal sette opp en ny musikal, og vi leter etter noen som kan spille Ane. Hun vil tenne et fyr som har sluknet.",
  "När musiken börjar faller det ner noter, antingen till vänster eller till höger. Tryck åt samma håll precis när noten når ringen. Du kan trycka var som helst på den halvan av skärmen, eller använda vänster- och högerpilen.": "Når musikken begynner, faller det ned noter, enten til venstre eller til høyre. Trykk samme vei akkurat når noten når ringen. Du kan trykke hvor som helst på den halvdelen av skjermen, eller bruke venstre og høyre piltast.",
@@ -783,7 +786,6 @@ const NORSK = {
  "Få alla tre kulisser i akt 3 att lysa": "Få alle tre kulissene i akt 3 til å lyse",
  "Vidare": "Videre",
  "Ta den här": "Ta denne",
- "Tryck när du hör klicket": "Trykk når du hører klikket",
  "Tryck här": "Trykk her",
  "blommor": "blomster",
  "av": "av",
@@ -982,7 +984,7 @@ const Ljud = (() => {
   // Nyare versioner har en inställning för det. Äldre behöver en tyst ljudfil som spelas i bakgrunden.
   const apple = /iP(ad|hone|od)/.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform || '')); let tyst = null;
   function hogt() {
-    try { if (navigator.audioSession) { navigator.audioSession.type = 'playback'; } } catch { /* prova nästa sätt */ }
+    try { if (navigator.audioSession && navigator.audioSession.type !== 'playback') navigator.audioSession.type = 'playback'; /* bara en gång, annars kan ljudet hacka vid varje tryck */ } catch { /* prova nästa sätt */ }
     if (!apple) return;
     if (!tyst) { const n = 4000, b = new Uint8Array(44 + n).fill(128), d = new DataView(b.buffer), s = (o, t) => [...t].forEach((c, i) => b[o + i] = c.charCodeAt(0)); s(0, 'RIFF'); d.setUint32(4, 36 + n, true); s(8, 'WAVEfmt '); d.setUint32(16, 16, true); d.setUint16(20, 1, true); d.setUint16(22, 1, true); d.setUint32(24, 8000, true); d.setUint32(28, 8000, true); d.setUint16(32, 1, true); d.setUint16(34, 8, true); s(36, 'data'); d.setUint32(40, n, true); tyst = new Audio('data:audio/wav;base64,' + btoa(String.fromCharCode(...b))); tyst.loop = true; tyst.setAttribute('playsinline', ''); }
     if (tyst.paused) tyst.play().catch(() => {});
@@ -1114,6 +1116,7 @@ const Ljud = (() => {
   const nu = () => ctx ? ctx.currentTime : 0;
   const fx = {
     klick(t = nu(), hog) { ton('square', hog ? 1500 : 1000, t, 0.04, 0.09, { pluck: true }); },
+    takt(t, hog) { ton('square', hog ? 1500 : 1000, t, 0.07, 0.35, { pluck: true }); ton('sine', hog ? 750 : 500, t, 0.09, 0.4, { pluck: true }); },
     traff(perf) { const t = nu(); brusljud(t, 0.05, 0.12, perf ? 3200 : 1800); if (perf) ton('sine', 1320, t, 0.12, 0.05, { pluck: true }); },
     snubbel() { const t = nu(); ton('sine', 200, t, 0.16, 0.15, { pluck: true, glid: 80 }); brusljud(t, 0.08, 0.1, 500); },
     prat(vem) { const h = { ane: 71, tore: 48, majken: 64, idris: 55, frost: 51, siv: 62, mor: 59 }[vem] || 60; ton('triangle', hz(h + Math.random() * 5), nu(), 0.05, 0.05, { filter: 1500 }); },
@@ -2079,11 +2082,12 @@ const Spel = (() => {
   const lofte = f => new Promise((ja, nej) => { const a = { nej }; avbryt.push(a); f(v => { avbryt = avbryt.filter(x => x !== a); ja(v); }); });
   const vanta = s => lofte(ja => vantar.push({ s, ja }));
   function avbrytAllt() { $('chatt').hidden = true; Scen.snofall(false); if (pjas) { pjas = null; Hjalte.egen = false; Scen.titel(null); } med = null; pipaKvar = false; Scen.rekv(null); const a = avbryt; avbryt = []; vantar = []; tick = []; stoppaLat?.(); narbild = false; a.forEach(x => x.nej(new Avbrott())); $('panel').innerHTML = ''; $('akt').style.opacity = 0; tangent = null; }
-  let tangent = null, stoppaLat = null, forra = 0;
+  let tangent = null, stoppaLat = null, forra = 0, trog = 0, forenklad = false;
   function loop(t) {
     requestAnimationFrame(loop);
     const dt = Math.min(0.05, (t - forra) / 1000 || 0); forra = t;
     if (pausad) return;
+    if (Spel._takt && !S.enkel && !forenklad) { trog += dt > 0.036 ? 1 : -1; if (trog < 0) trog = 0; if (trog > 45) { forenklad = true; Scen.enkel(true); } } // telefonen hinner inte med: enklare grafik tills menyn visas
     for (const v of [...vantar]) if ((v.s -= dt) <= 0) { vantar = vantar.filter(x => x !== v); v.ja(); }
     for (const f of [...tick]) f(dt);
     Scen.rita(dt);
@@ -2190,8 +2194,8 @@ const Spel = (() => {
     const c = $('bana'), x = c.getContext('2d'), rad = $('rad'), om = $('omdome'), kn = [...p.querySelectorAll('#knappar button')];
     const fil = await lofte(ja => Ljud.hamtaFil(lat).then(ja, () => ja(null)));
     await lofte(ja => Ljud.redo().then(ja, () => ja()));
-    let anv = Ljud.gar, t0 = anv ? Ljud.ctx.currentTime + 0.25 : 0, klocka = -0.25, kalla = null, sist = -1, komp = -4, si = 0, radNu = -1, streak = 0, fel = 0, omT = 0;
-    const inr = 4 * slag, dT = S.fordrojning || 0;
+    let anv = Ljud.gar, t0 = anv ? Ljud.ctx.currentTime + 0.25 : 0, klocka = -0.25, ljudNu = -1, stilla = 0, vagg = performance.now(), kalla = null, sist = -1, komp = -4, si = 0, radNu = -1, streak = 0, fel = 0, omT = 0;
+    const inr = 4 * slag, dT = fordrojning();
     const ljudTid = () => anv ? Ljud.ctx.currentTime - t0 - inr : klocka - inr;  // 0 = första slaget
     const steg = S.val.steg, ens = Object.keys(Scen.fig);
     Scen.brett(ens.length > 1);
@@ -2205,24 +2209,26 @@ const Spel = (() => {
     const sagOm = (t, f) => { om.textContent = T(t); om.style.color = f; om.style.opacity = 1; omT = 0.45; };
     const ane = () => Scen.fig.ane;
     const miss = (n, txt) => { n.d = 1; res.miss++; streak = 0; fel++; sagOm(txt, '#ffb9a6'); if (ane() && !R) ane().snub = 0.45; const e = ens.filter(k => k !== 'ane'); if (e.length && fel % 3 === 0) Scen.fig[e[fel % e.length]].snub = 0.4; };
-    const tryck = k => {
-      const t = ljudTid() - dT, br = brett * (fel >= 4 ? 1.3 : 1); if (R && t > -0.4) { Scen.signal(k); if (k === 1) dansTill = t / slag + 8; } let bast = null;
+    const tryck = (k, e) => {
+      const t = ljudTid() - dT - sen(e), br = brett * (fel >= 4 ? 1.3 : 1) + (e?.pointerType === 'touch' || e?.beror ? 0.05 : 0); if (R && t > -0.4) { Scen.signal(k); if (k === 1) dansTill = t / slag + 8; } let bast = null;
       for (const n of noter) if (!n.d) { const d = Math.abs(n.b * slag - t); if (d < br && (!bast || d < bast.d - (n.k === k ? 0.1 : 0) || (n.k === k && bast.n.k !== k && d < br))) if (!(bast && bast.n.k === k && n.k !== k)) bast = { n, d }; }
-      if (!bast) return;
+      if (!bast) { const n = noter.find(n => !n.d && n.b * slag > t); if (n && n.b * slag - t < 0.9) sagOm('För tidigt', '#d9f6ff'); return; } // varje tryck ska märkas
       if (bast.n.k !== k) { sagOm(N.hopp ? 'Fel knapp!' : 'Andra hållet!', '#ffb9a6'); streak = 0; return; } // noten finns kvar, så det går att rätta sig
       bast.n.d = 1; const perf = bast.d < REGLER.takt.perfekt * N.marginal * (R ? 1.5 : 1) * (med === 'klocka' ? 1.6 : 1); res[perf ? 'perfekt' : 'bra']++; ge((REGLER.blommor[perf ? 'perfekt' : 'bra'] + N.extra) * (R ? 3 : 1)); Ljud.fx.traff(perf); streak++; if (streak >= 4) fel = 0;
       logg.streak = Math.max(logg.streak, streak); sagOm(perf ? 'Perfekt' : 'Bra', perf ? '#ffe27a' : '#d9f6ff'); const a = ane(); if (a && !R) { if (k === 2 || (bast.n.h && !N.hopp)) a.hopp = 1; if (k !== 2) a.sida = k ? 1 : -1; if (k === 2) ens.forEach(q => { if (q !== 'ane' && q !== 'siv' && Scen.fig[q]) Scen.fig[q].hopp = 1; }); } if (R && !N.hopp && streak % 4 === 0) Scen.signal(2);
       if (streak % 12 === 0) { Scen.kastaBlommor(4); Scen.jubla(0.6); }
     };
     const synk = { tryck, get t() { return ljudTid() - dT; }, noter, slag }; Spel._takt = synk;
-    const ner = k => { const b = kn[banor.indexOf(k)]; if (!b) return; b.classList.add('ner'); setTimeout(() => b.classList.remove('ner'), 110); tryck(k); };
-    const pek = e => { if (pausad || e.target.closest('#topp,#paus')) return; e.preventDefault(); const q = p.getBoundingClientRect(), d = N.hopp ? Math.floor((e.clientX - q.left) / q.width * 3) : e.clientX < innerWidth / 2 ? 0 : 1; ner(banor[Math.max(0, Math.min(banor.length - 1, d))]); };
-    addEventListener('pointerdown', pek); stoppaLat = () => { removeEventListener('pointerdown', pek); try { kalla?.stop(); } catch { /* redan slut */ } };
-    tangent = (k, e) => { const i = { vanster: 0, hoger: 1, upp: 2 }[k]; if (i !== undefined && !e.repeat) ner(i); };
+    const ner = (k, e) => { const b = kn[banor.indexOf(k)]; if (!b) return; b.classList.add('ner'); setTimeout(() => b.classList.remove('ner'), 150); tryck(k, e); };
+    const pek = e => { if (pausad || e.target.closest?.('#topp,#paus')) return; e.preventDefault(); const q = p.getBoundingClientRect(), d = N.hopp ? Math.floor((e.clientX - q.left) / q.width * 3) : e.clientX < innerWidth / 2 ? 0 : 1; ner(banor[Math.max(0, Math.min(banor.length - 1, d))], e); };
+    const slutaLyssna = vidTryck(pek); stoppaLat = () => { slutaLyssna(); try { kalla?.stop(); } catch { /* redan slut */ } };
+    tangent = (k, e) => { const i = { vanster: 0, hoger: 1, upp: 2 }[k]; if (i !== undefined && !e.repeat) ner(i, e); };
 
     await lofte(ja => {
       const f = dt => {
-        klocka += dt; if (!anv && Ljud.gar) { anv = true; t0 = Ljud.ctx.currentTime - klocka; sist = Math.max(sist, Math.floor(klocka / slag)); } // ljudet kom igång mitt i låten
+        const ct = Ljud.ctx?.currentTime ?? 0, gick = Math.min(0.5, (performance.now() - vagg) / 1000); vagg = performance.now(); const ror = Ljud.gar && ct !== ljudNu; stilla = ror ? 0 : stilla + gick; ljudNu = ct;
+        if (anv && (stilla > 0.35 || !Ljud.gar)) { anv = false; klocka = ct - t0 + (Ljud.gar ? stilla : 0); } else klocka += gick; // ljudet har stannat: låten går vidare på egen klocka
+        if (!anv && ror) { anv = true; t0 = Ljud.ctx.currentTime - klocka; sist = Math.max(sist, Math.floor(klocka / slag)); } // ljudet kom igång mitt i låten
         const t = ljudTid(), bb = t / slag;
         if (anv) { // lägg ut musiken en bit i förväg
           const fram = (t + 0.35) / slag, vid = b => Math.max(Ljud.ctx.currentTime + 0.01, t0 + inr + b * slag);
@@ -2251,24 +2257,41 @@ const Spel = (() => {
       };
       tick.push(f);
     });
-    tangent = null; removeEventListener('pointerdown', pek); stoppaLat = null; Spel._takt = null; if (med === 'fjader') Scen.masDans(false); Scen.slag(null); Scen.brett(false); Scen.folj('ane'); ens.forEach(k => { if (Scen.fig[k]) Scen.fig[k].gap = 0; }); panel('');
+    tangent = null; slutaLyssna(); stoppaLat = null; Spel._takt = null; if (med === 'fjader') Scen.masDans(false); Scen.slag(null); Scen.brett(false); Scen.folj('ane'); ens.forEach(k => { if (Scen.fig[k]) Scen.fig[k].gap = 0; }); panel('');
     logg.traff += res.perfekt + res.bra; logg.perfekt += res.perfekt; logg.noter += res.antal; return res;
   }
   let logg = {}; const nyLogg = () => { logg = { traff: 0, perfekt: 0, noter: 0, streak: 0, raddade: [], oppna: [], kanslor: [] }; }; nyLogg();
 
   // Mäter hur sent ljudet når spelaren
+  // Hur länge sedan trycket gjordes. På en seg telefon kan det ligga i kö tills bilden är ritad.
+  const sen = e => { const x = (performance.now() - (e?.timeStamp || 0)) / 1000; return x > 0 && x < 0.4 ? x : 0; };
+  // Lyssnar på tryck. Vissa telefoner skickar bara touchstart, så båda sorterna tas emot men räknas en gång. Ger en funktion som slutar lyssna.
+  function vidTryck(fn) {
+    let sist = -1e9; const pek = e => { sist = e.timeStamp; fn(e); }, ror = e => { if (Math.abs(e.timeStamp - sist) < 120) return; for (const t of e.changedTouches) fn({ clientX: t.clientX, clientY: t.clientY, target: e.target, timeStamp: e.timeStamp, beror: true, preventDefault: () => e.cancelable && e.preventDefault() }); };
+    addEventListener('pointerdown', pek); addEventListener('touchstart', ror, { passive: false }); return () => { removeEventListener('pointerdown', pek); removeEventListener('touchstart', ror); };
+  }
+  // Ljudets fördröjning mäts per enhet. Är den inte mätt används det webbläsaren själv uppger.
+  const enhet = () => `${Math.min(screen.width, screen.height)}x${Math.max(screen.width, screen.height)}`;
+  const fordrojning = () => S.klockor?.[enhet()] ?? Math.max(0, Math.min(0.3, Ljud.ctx?.outputLatency || Ljud.ctx?.baseLatency || 0));
   async function stallKlockan() {
     if (!Ljud.gar || !S.ljud) return;
-    const v = await valj('Först ställer vi in takten. Blunda, lyssna på klicken och tryck på varje klick.', [{ namn: 'Jag är redo', hur: 'Åtta klick' }, { namn: 'Hoppa över', hur: 'Takten brukar stämma ändå' }]);
+    const v = await valj('Först ställer vi in takten. Lyssna på klicken och tryck på varje klick. Ljudet måste vara på.', [{ namn: 'Jag är redo', hur: 'Tolv klick' }, { namn: 'Hoppa över', hur: 'Takten brukar stämma ändå' }]);
     if (v) return;
-    const p = panel('<div class="ruta" style="text-align:center"><div class="fraga">Tryck när du hör klicket</div><button class="stor" id="slagknapp" style="min-height:110px">Tryck här</button></div>'), T0 = Ljud.ctx.currentTime + 0.8, mel = 0.6, d = []; let n = 0;
-    await lofte(ja => {
-      const tr = () => { const t = Ljud.ctx.currentTime - T0, k = Math.round((t - 0.08) / mel); if (k >= 1 && k < 8) d.push(t - k * mel); };
-      $('slagknapp').onpointerdown = e => { e.preventDefault(); tr(); }; tangent = (k, e) => !e.repeat && tr();
-      const f = () => { const t = Ljud.ctx.currentTime - T0; while (n < 8 && n * mel < t + 0.2) { Ljud.fx.klick(T0 + n * mel, n === 0); n++; } if (t > 8 * mel) { tick = tick.filter(x => x !== f); ja(); } }; tick.push(f);
-    });
-    tangent = null; d.sort((a, b) => a - b); const med = d[Math.floor(d.length / 2)], spr = d.length > 3 ? d[Math.ceil(d.length * 0.75) - 1] - d[Math.floor(d.length * 0.25)] : 9;
-    if (spr < 0.14) { S.fordrojning = Math.max(-0.04, Math.min(0.35, med)); await sag('siv', 'Perfekt. Nu går klockan lika för oss båda.'); } else await sag('siv', 'Vi kör på husets klocka. Den brukar stämma.');
+for (;;) {
+      const ANT = 12, mel = 0.6, d = []; let n = 0, tryckt = 0, T0 = 0;
+      const p = panel(`<div class="ruta" style="text-align:center"><div class="fraga">Tryck i takt med klicken</div><div class="prickar" aria-hidden="true">${'<i></i>'.repeat(ANT)}</div><button class="stor" id="slagknapp">Tryck här</button></div>`), pr = [...p.querySelectorAll('.prickar i')], kn = $('slagknapp'), slut = performance.now() + (ANT * mel + 3) * 1000;
+      await Ljud.redo(); T0 = Ljud.ctx.currentTime + 0.8;
+      await lofte(ja => {
+        const tr = e => { const t = Ljud.ctx.currentTime - T0 - sen(e), k = Math.max(0, Math.round((t - 0.08) / mel)); tryckt++; kn.classList.remove('slagen'); void kn.offsetWidth; kn.classList.add('slagen'); pr[k]?.classList.add('traff'); if (k >= 1 && k < ANT) d.push(t - k * mel); };
+        const av = vidTryck(e => { if (!pausad && e.target.closest?.('#panel')) { e.preventDefault(); tr(e); } }); tangent = (k, e) => !e.repeat && tr(e);
+        const f = () => { const t = Ljud.ctx.currentTime - T0; while (n < ANT && n * mel < t + 0.2) { Ljud.fx.takt(T0 + n * mel, n === 0); n++; } if (t > ANT * mel || performance.now() > slut) { tick = tick.filter(x => x !== f); av(); ja(); } };
+        stoppaLat = av; tick.push(f);
+      });
+      stoppaLat = null; tangent = null; d.sort((a, b) => a - b); const med = d[Math.floor(d.length / 2)], nara = d.filter(x => Math.abs(x - med) < 0.13).length;
+      if (d.length >= 4 && nara >= Math.max(4, d.length * 0.6)) { S.klockor = { ...S.klockor, [enhet()]: Math.round(Math.max(-0.04, Math.min(0.4, med)) * 1000) / 1000 }; spara(); await sag('siv', 'Perfekt. Nu går klockan lika för oss båda.'); return; }
+      const igen = await valj(tryckt < 4 ? 'Jag fick inte så många tryck. Hör du klicken? Höj volymen och stäng av ljudlöst läge.' : 'Trycken kom lite olika. Vill du försöka en gång till?', [{ namn: 'Försök igen', hur: 'Tolv klick' }, { namn: 'Hoppa över', hur: 'Följ färgerna på skärmen i stället' }]);
+      if (igen) return;
+    }
   }
 
   // ---------- Stegen ----------
@@ -2572,7 +2595,7 @@ const Spel = (() => {
     if (r === 'x') return; if (!await valjNamn()) return; if (!await valjNiva()) return; S.roll = r; S.steg = plan()[0]; blommor = 0; spara(); await prolog(); return spela(S.steg);
   }
   async function meny() {
-    spelar = false; pausad = false; $('paus').hidden = true; $('topp').hidden = true; $('sida').hidden = true; lasIn(); bytSprak(); Ljud.satt(S.ljud); ljudIkon(); Scen.enkel(S.enkel);
+    spelar = false; pausad = false; $('paus').hidden = true; $('topp').hidden = true; $('sida').hidden = true; lasIn(); bytSprak(); Ljud.satt(S.ljud); ljudIkon(); trog = 0; Scen.enkel(S.enkel || forenklad);
     Scen.fyr(0); Scen.tomScen(); Scen.satt(S.val); Scen.kuliss(1, S.val.akt1); Scen.stamning(S.val.ton, 1); Scen.brett(true); Scen.zoom(); Scen.stallUpp(['majken', 'tore', 'idris', 'frost']); Scen.fig.ane.pose = 'vinka'; Scen.ridan(1, 0.5); 
     const v = await sida(`<div class="meny"><h1>Ane och musikalen</h1><p>${S.roll ? S.premiarer ? T(S.premiarer === 1 ? '{0} premiär, som mest {1} blommor' : '{0} premiärer, som mest {1} blommor', S.premiarer, S.bast) : T('Nästa: {0}', T(STEG[S.steg])) : 'Stå på scenen eller styr den från kulissen.'}</p><button class="stor" data-v="${S.roll ? 'forts' : 'ny'}">${S.roll ? S.premiarer ? 'Spela premiären' : 'Fortsätt' : 'Börja'}</button>${S.roll ? '<button class="liten" data-v="valj">Välj steg eller roll</button>' : ''}<div class="par"><button class="liten" data-v="forrad">${T('Rekvisita {0}/{1}', S.rekvisita.length, REKVISITA.length)}</button><button class="liten" data-v="inst">Inställningar</button>${S.premiarer && (Skapa.kan() || S.musikaler.length) ? '<button class="liten" data-v="bygg">Nya musikaler</button>' : ''}</div><div class="sprak" role="group" aria-label="Språk"><button data-v="no" lang="no" aria-pressed="${S.sprak === 'no'}">Norsk</button><button data-v="sv" lang="sv" aria-pressed="${S.sprak !== 'no'}">Svenska</button></div></div>`, () => Scen.panel($('sida').firstChild.offsetHeight + 12), 'start');
     if (!['inst', 'forrad', 'bygg', 'no', 'sv'].includes(v)) { lasIn(); Scen.brett(false); }
