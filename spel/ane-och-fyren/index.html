@@ -45,6 +45,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #knappar button{height:clamp(58px,11vh,88px);display:grid;place-items:center;color:#10252b;touch-action:none}
 #knappar button:first-child{border-radius:0 0 0 18px}#knappar button:last-child{border-radius:0 0 18px 0}
 #knappar button.ner{filter:brightness(1.3);box-shadow:inset 0 0 0 5px #fff}
+.provrutor{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0;touch-action:none}.provrutor div{height:110px;border-radius:14px;display:grid;place-items:center;font-size:30px;font-weight:700}.provrutor .slagen{animation:slagen .25s}.provinfo{font-size:14px;min-height:4em;overflow-wrap:anywhere}
 #slagknapp{min-height:130px;touch-action:none}#slagknapp.slagen{animation:slagen .25s}@keyframes slagen{0%{box-shadow:inset 0 0 0 8px #fff;transform:scale(.96)}100%{box-shadow:inset 0 0 0 0 #fff}}.prickar{display:flex;gap:6px;justify-content:center;margin:4px 0 12px}.prickar i{width:14px;height:14px;border-radius:50%;background:#0002}.prickar i.traff{background:#3f9a5c}
 #knappar svg{width:42px;height:42px}#knappar span{display:grid;justify-items:center;line-height:1}#knappar span svg{width:30px;height:30px}.reglage .valt{border-color:var(--ridan);background:#ffe9d6}
 #omdome{position:absolute;left:0;right:0;top:46%;text-align:center;font-family:Limelight,Georgia,serif;font-size:27px;pointer-events:none;text-shadow:0 2px 8px #000;opacity:0;transition:opacity .25s}
@@ -93,6 +94,9 @@ button:disabled{opacity:.55;cursor:default}.reglage.tva{grid-template-columns:re
 @media(max-height:480px){#skriv{grid-template-columns:auto 1fr;grid-template-rows:auto minmax(0,1fr) auto auto}#skriv>*{grid-column:1/-1}#skriv .plat{grid-area:1/1;padding:3px 10px}#skriv .ptopp{grid-area:1/2;justify-content:flex-end}#skriv h2,#skriv .klart{display:none}#skriv .tangenter{height:84px}#skriv .blad svg{height:calc(100vh - 190px)}}
 @media(max-height:480px){.meny{width:min(100%,640px);grid-template-columns:1fr 1fr}.meny h1,.meny p{display:none}.meny .par{display:contents}.slut{display:flex;align-items:center;gap:20px;width:auto!important}.slut .par{grid-template-columns:200px}.slut .affisch{width:auto;height:calc(100vh - 32px)}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(pointer:coarse){#knappar button{height:clamp(84px,19vh,140px)}#bana{height:clamp(96px,20vh,170px)}#panel:has(#takt){padding:0 6px 20px}#takt,#takt *{touch-action:none}}
+@media(pointer:coarse) and (max-height:480px){#knappar button{height:84px}#bana{height:86px}#rad{min-height:0}#panel:has(#takt){width:100%;padding-bottom:12px}}
+@media(max-height:480px){.kort{padding:12px 16px}.kort h2{font-size:22px;margin-bottom:4px}.nivaer{grid-template-columns:repeat(3,minmax(0,1fr))}}
 </style>
 </head>
 <body>
@@ -113,6 +117,8 @@ const REGLER = {
   takt: {
     perfekt: 0.09,        // sekunder från rätt ögonblick
     bra: 0.2,
+    pekBra: { latt: 0.4, vanlig: 0.36, svar: 0.32 }, // samma gräns på pekskärm, där ljud och tryck kommer senare
+    pekPerfekt: 0.15,
     fallTid: 1.9,         // hur länge en not syns innan den ska träffas
     tempo: 1,             // 0.9 = långsammare, 1.1 = snabbare
   },
@@ -121,7 +127,7 @@ const REGLER = {
   svarighet: {
     latt:   { namn: 'Lätt',   hur: 'Få steg, vänster och höger',                vers: [0, 2],    ref: [0, 2],       hopp: false, marginal: 1.25, extra: 0 },
     vanlig: { namn: 'Vanlig', hur: 'Fler steg i refrängen, vänster och höger',   vers: [0, 2],    ref: [0, 1, 2],    hopp: false, marginal: 1,    extra: 0 },
-    svar:   { namn: 'Svår',   hur: 'Många steg, och hopp med mellanslag',       vers: [0, 1, 2], ref: [0, 1, 2, 3], hopp: true,  marginal: 0.85, extra: 1 },
+    svar:   { namn: 'Svår',   hur: 'Många steg, och hopp i mitten', vers: [0, 1, 2], ref: [0, 1, 2, 3], hopp: true,  marginal: 0.85, extra: 1 },
   },
   hemligScen: '2026-12-24', // den dag då Fyrens nyckel börjar fungera
   missodeTid: 9,          // sekunder att välja en räddning
@@ -918,7 +924,8 @@ const NORSK = {
  "Svår": "Vanskelig",
  "Få steg, vänster och höger": "Få trinn, venstre og høyre",
  "Fler steg i refrängen, vänster och höger": "Flere trinn i refrenget, venstre og høyre",
- "Många steg, och hopp med mellanslag": "Mange trinn, og hopp med mellomrom",
+ "Många steg, och hopp i mitten": "Mange trinn, og hopp i midten",
+ "Testa trycken": "Test trykkene", "Prova pekskärmen": "Prøv berøringsskjermen", "Tryck på rutorna i snabb takt. Varje tryck ska synas direkt.": "Trykk raskt på rutene. Hvert trykk skal synes med en gang.",
  "Effekt": "Effekt",
  "Hopp": "Hopp",
  "Fel knapp!": "Feil knapp!",
@@ -952,7 +959,7 @@ const Hjalte = {
   stada(v) { const s = String(v ?? '').normalize('NFC').replace(/[^\p{L}\p{M} '’-]/gu, '').replace(/\s+/g, ' ').replace(/^[ '’-]+|[ '’-]+$/g, ''), k = [...s].slice(0, 16).join('').trim(); return k ? k[0].toUpperCase() + k.slice(1) : 'Ane'; },
   i(t) {
     if (this.egen || this.namn === 'Ane') return t; const n = this.namn.replace(/A(?=ne(?![\p{L}]))/gu, 'A\u2060'); // osynligt tecken, så att till exempel Ane-Marie inte byts en gång till
-    return t.replace(/(?<![\p{L}])Ane(s?)(?![\p{L}])/gu, (_, s) => n + (s && !/[sxz]$/i.test(n) ? 's' : ''));
+    return t.replace(/(^|[^\p{L}])Ane(s?)(?![\p{L}])/gu, (_, f, s) => f + n + (s && !/[sxz]$/i.test(n) ? 's' : '')); // utan (?<!, som äldre iPhone inte klarar
   },
 };
 // Översätter en text till det valda språket
@@ -1717,6 +1724,7 @@ const Scen = (() => {
     panel(px) { if (Math.abs(px - panelH) > 2) { panelH = px; storlek(); } },
     zoom(x = 0, y = 2.75, z = 1) { kamMal.x = x; kamMal.y = y; kamMal.z = z; },
     folj(id) { G.foljer = id; }, brett(v) { G.brett = v; }, dimma(v) { G.dimMal = v; }, jubla(v) { jubel = Math.max(jubel, v); }, fyr(v) { fyrMal = v; if (!v) fyrPa = 0; },
+    grov() { r.setPixelRatio(1); storlek(); }, // bara upplösningen: att stänga av skuggor mitt i en låt får bilden att frysa
     enkel(v) { enkel = v; r.setPixelRatio(v ? 1 : Math.min(devicePixelRatio || 1, 2)); r.shadowMap.enabled = !v; scen.traverse(o => { if (o.material) [].concat(o.material).forEach(m => m.needsUpdate = true); }); storlek(); },
     slag(b, steg) { for (const k in fig) { fig[k].slag = b; if (steg) fig[k].steg = steg; } },
     get bredd() { return bredd(); }, get smal() { return smal; }, get dorrar() { return dorrar; },
@@ -2071,6 +2079,19 @@ const Spel = (() => {
     if (!ROLLER[S.roll]) S.roll = S.steg ? 'bada' : null; // äldre sparningar
     S.steg = Math.max(0, Math.min(5, S.steg | 0)); if (S.roll && !plan().includes(S.steg)) S.steg = plan().find(i => i > S.steg) ?? 5;
   }
+  // Pekskärm? Vet vi säkert vid första trycket med ett finger.
+  const Pek = { ar: !!window.matchMedia?.('(pointer:coarse)').matches, get liten() { return this.ar && Math.min(screen.width, screen.height) < 600; } };
+  addEventListener('pointerdown', e => { if (e.pointerType) Pek.ar = e.pointerType !== 'mouse'; }, true); addEventListener('touchstart', () => { Pek.ar = true; }, { capture: true, passive: true });
+  // Provsida: visar varje tryck och vad enheten klarar, så att en vuxen kan se vad som är fel
+  async function provaTryck() {
+    let n = 0, sort = {}, bilder = 0, start = performance.now(), sluta = null, igang = true;
+    await sida(`<div class="kort"><h2>Testa trycken</h2><p>Tryck på rutorna i snabb takt. Varje tryck ska synas direkt.</p><div class="provrutor">${[0, 2, 1].map(k => `<div style="background:${FARG[k]}">0</div>`).join('')}</div><p class="provinfo"></p><button class="stor" data-v="x">Klar</button></div>`, () => {
+      const r = [...document.querySelectorAll('.provrutor div')], info = document.querySelector('.provinfo'), a = [0, 0, 0];
+      sluta = vidTryck(e => { const i = r.findIndex(x => { const q = x.getBoundingClientRect(); return e.clientX >= q.left && e.clientX <= q.right && e.clientY >= q.top && e.clientY <= q.bottom; }); if (i < 0) return; n++; const s = e.beror ? 'touch' : e.type || '?'; sort[s] = (sort[s] || 0) + 1; r[i].textContent = ++a[i]; r[i].classList.remove('slagen'); void r[i].offsetWidth; r[i].classList.add('slagen'); }, '.provrutor');
+      let l0 = Ljud.ctx?.currentTime || 0; const rakna = () => { if (!igang) return; bilder++; requestAnimationFrame(rakna); }; rakna();
+      const visa = () => { if (!igang) return; const s = (performance.now() - start) / 1000, l = Ljud.ctx?.currentTime || 0; info.textContent = `${n} (${Object.entries(sort).map(x => x.join(' ')).join(', ') || '-'}) · ${Math.round(bilder / s)} fps · ljud ${Ljud.ctx?.state || '-'} ${l !== l0 ? 'går' : 'står'} ${Math.round(fordrojning() * 1000)} ms · ${innerWidth}x${innerHeight} · ${(navigator.userAgent.match(/(?:Version|Chrome|Firefox|CriOS|SamsungBrowser)\/[\d]+|OS [\d_]+ like|Android [\d]+/g) || []).join(' ')}`; l0 = l; bilder = 0; start = performance.now(); setTimeout(visa, 700); }; setTimeout(visa, 700);
+    }).finally(() => { igang = false; sluta?.(); });
+  }
   function spara() { last = true; delete S.ljudtest; try { window.portal?.spara?.(JSON.parse(JSON.stringify(S))); } catch { /* spelet går vidare */ } }
 
   // ---------- Tid, väntan och avbrott ----------
@@ -2082,15 +2103,17 @@ const Spel = (() => {
   const lofte = f => new Promise((ja, nej) => { const a = { nej }; avbryt.push(a); f(v => { avbryt = avbryt.filter(x => x !== a); ja(v); }); });
   const vanta = s => lofte(ja => vantar.push({ s, ja }));
   function avbrytAllt() { $('chatt').hidden = true; Scen.snofall(false); if (pjas) { pjas = null; Hjalte.egen = false; Scen.titel(null); } med = null; pipaKvar = false; Scen.rekv(null); const a = avbryt; avbryt = []; vantar = []; tick = []; stoppaLat?.(); narbild = false; a.forEach(x => x.nej(new Avbrott())); $('panel').innerHTML = ''; $('akt').style.opacity = 0; tangent = null; }
-  let tangent = null, stoppaLat = null, forra = 0, trog = 0, forenklad = false;
+  let tangent = null, stoppaLat = null, forra = 0, trog = 0, forenklad = false, snitt = 0.016, samlad = 0, ruta = 0;
   function loop(t) {
     requestAnimationFrame(loop);
     const dt = Math.min(0.05, (t - forra) / 1000 || 0); forra = t;
     if (pausad) return;
-    if (Spel._takt && !S.enkel && !forenklad) { trog += dt > 0.036 ? 1 : -1; if (trog < 0) trog = 0; if (trog > 45) { forenklad = true; Scen.enkel(true); } } // telefonen hinner inte med: enklare grafik tills menyn visas
+    if (Spel._takt && !S.enkel && !forenklad) { trog += dt > 0.036 ? 1 : -1; if (trog < 0) trog = 0; if (trog > 45) { forenklad = true; Scen.grov(); } } // telefonen hinner inte med: enklare grafik tills menyn visas
     for (const v of [...vantar]) if ((v.s -= dt) <= 0) { vantar = vantar.filter(x => x !== v); v.ja(); }
     for (const f of [...tick]) f(dt);
-    Scen.rita(dt);
+    // Hinner telefonen inte med under en låt ritas scenen mer sällan, så att noter och tryck flyter
+    snitt += (dt - snitt) * 0.08; const hoppa = Spel._takt && Pek.ar ? (snitt > 0.042 ? 3 : snitt > 0.024 ? 2 : 1) : 1; samlad += dt; if (++ruta % hoppa) return;
+    Scen.rita(Math.min(0.12, samlad)); samlad = 0;
   }
   const matPanel = () => Scen.panel($('panel').offsetHeight);
 
@@ -2188,7 +2211,7 @@ const Spel = (() => {
   async function sjung(id, o = {}) {
     Scen.zoom(); const lat = o.lat || REGLER.latar[id], rader = lat.rader.slice(o.fran || 0, o.till).map(r => ({ ...r, t: Sprak.nu === 'no' ? r.no : r.t })), ton = o.ton || S.val.ton;
     const bpm = lat.bpm * REGLER.takt.tempo * (ton === 'rolig' && !lat.fil ? 1.05 : 1), slag = 60 / bpm;
-    const R = regi(), N = niva(), lugn = N === REGLER.svarighet.latt || o.ovning, { noter: dans, stav, slut } = gorNoter(lat, rader, N, lugn), noter = R ? gorSignaler(rader, lugn, N.hopp) : dans, banor = N.hopp ? [0, 2, 1] : [0, 1], brett = REGLER.takt.bra * N.marginal * (R ? 1.5 : 1) * (med === 'klocka' ? 1.6 : 1); if (med === 'fjader') Scen.masDans(true); let dansTill = -1;
+    const R = regi(), N = niva(), pek_ = Pek.ar, nid = Object.keys(REGLER.svarighet).find(k => REGLER.svarighet[k] === N), lugn = N === REGLER.svarighet.latt || o.ovning, { noter: dans, stav, slut } = gorNoter(lat, rader, N, lugn), noter = R ? gorSignaler(rader, lugn, N.hopp) : dans, banor = N.hopp ? [0, 2, 1] : [0, 1], brett = Math.max(REGLER.takt.bra * N.marginal * (R ? 1.5 : 1), pek_ ? REGLER.takt.pekBra[nid] : 0) * (med === 'klocka' ? (pek_ ? 1.2 : 1.6) : 1), perfekt = Math.max(REGLER.takt.perfekt * N.marginal * (R ? 1.5 : 1), pek_ ? REGLER.takt.pekPerfekt : 0) * (med === 'klocka' ? (pek_ ? 1.2 : 1.6) : 1); if (med === 'fjader') Scen.masDans(true); let dansTill = -1;
     const res = { antal: noter.length, perfekt: 0, bra: 0, miss: 0 };
     const p = panel(`<div id="takt"><div id="rad"></div><canvas id="bana"></canvas><div id="knappar" style="grid-template-columns:repeat(${banor.length},minmax(0,1fr))">${banor.map(k => { const n = (R ? SIGNAL : ['Vänster', 'Höger', 'Hopp'])[k]; return `<button aria-label="${n}" style="background:${FARG[k]}">${R ? `<strong>${n}</strong>` : k === 2 ? `<span>${PIL[2]}<strong>Hopp</strong></span>` : PIL[k]}</button>`; }).join('')}</div><div id="omdome"></div></div>`);
     const c = $('bana'), x = c.getContext('2d'), rad = $('rad'), om = $('omdome'), kn = [...p.querySelectorAll('#knappar button')];
@@ -2210,15 +2233,15 @@ const Spel = (() => {
     const ane = () => Scen.fig.ane;
     const miss = (n, txt) => { n.d = 1; res.miss++; streak = 0; fel++; sagOm(txt, '#ffb9a6'); if (ane() && !R) ane().snub = 0.45; const e = ens.filter(k => k !== 'ane'); if (e.length && fel % 3 === 0) Scen.fig[e[fel % e.length]].snub = 0.4; };
     const tryck = (k, e) => {
-      const t = ljudTid() - dT - sen(e), br = brett * (fel >= 4 ? 1.3 : 1) + (e?.pointerType === 'touch' || e?.beror ? 0.05 : 0); if (R && t > -0.4) { Scen.signal(k); if (k === 1) dansTill = t / slag + 8; } let bast = null;
+      const t = ljudTid() - dT - sen(e), br = brett * (fel >= 4 ? 1.3 : 1); if (R && t > -0.4) { Scen.signal(k); if (k === 1) dansTill = t / slag + 8; } let bast = null;
       for (const n of noter) if (!n.d) { const d = Math.abs(n.b * slag - t); if (d < br && (!bast || d < bast.d - (n.k === k ? 0.1 : 0) || (n.k === k && bast.n.k !== k && d < br))) if (!(bast && bast.n.k === k && n.k !== k)) bast = { n, d }; }
       if (!bast) { const n = noter.find(n => !n.d && n.b * slag > t); if (n && n.b * slag - t < 0.9) sagOm('För tidigt', '#d9f6ff'); return; } // varje tryck ska märkas
       if (bast.n.k !== k) { sagOm(N.hopp ? 'Fel knapp!' : 'Andra hållet!', '#ffb9a6'); streak = 0; return; } // noten finns kvar, så det går att rätta sig
-      bast.n.d = 1; const perf = bast.d < REGLER.takt.perfekt * N.marginal * (R ? 1.5 : 1) * (med === 'klocka' ? 1.6 : 1); res[perf ? 'perfekt' : 'bra']++; ge((REGLER.blommor[perf ? 'perfekt' : 'bra'] + N.extra) * (R ? 3 : 1)); Ljud.fx.traff(perf); streak++; if (streak >= 4) fel = 0;
+      bast.n.d = 1; const perf = bast.d < perfekt; res[perf ? 'perfekt' : 'bra']++; ge((REGLER.blommor[perf ? 'perfekt' : 'bra'] + N.extra) * (R ? 3 : 1)); Ljud.fx.traff(perf); streak++; if (streak >= 4) fel = 0;
       logg.streak = Math.max(logg.streak, streak); sagOm(perf ? 'Perfekt' : 'Bra', perf ? '#ffe27a' : '#d9f6ff'); const a = ane(); if (a && !R) { if (k === 2 || (bast.n.h && !N.hopp)) a.hopp = 1; if (k !== 2) a.sida = k ? 1 : -1; if (k === 2) ens.forEach(q => { if (q !== 'ane' && q !== 'siv' && Scen.fig[q]) Scen.fig[q].hopp = 1; }); } if (R && !N.hopp && streak % 4 === 0) Scen.signal(2);
       if (streak % 12 === 0) { Scen.kastaBlommor(4); Scen.jubla(0.6); }
     };
-    const synk = { tryck, get t() { return ljudTid() - dT; }, noter, slag }; Spel._takt = synk;
+    const synk = { tryck, brett, get t() { return ljudTid() - dT; }, noter, slag }; Spel._takt = synk;
     const ner = (k, e) => { const b = kn[banor.indexOf(k)]; if (!b) return; b.classList.add('ner'); setTimeout(() => b.classList.remove('ner'), 150); tryck(k, e); };
     const pek = e => { if (pausad || e.target.closest?.('#topp,#paus')) return; e.preventDefault(); const q = p.getBoundingClientRect(), d = N.hopp ? Math.floor((e.clientX - q.left) / q.width * 3) : e.clientX < innerWidth / 2 ? 0 : 1; ner(banor[Math.max(0, Math.min(banor.length - 1, d))], e); };
     const slutaLyssna = vidTryck(pek); stoppaLat = () => { slutaLyssna(); try { kalla?.stop(); } catch { /* redan slut */ } };
@@ -2266,9 +2289,9 @@ const Spel = (() => {
   // Hur länge sedan trycket gjordes. På en seg telefon kan det ligga i kö tills bilden är ritad.
   const sen = e => { const x = (performance.now() - (e?.timeStamp || 0)) / 1000; return x > 0 && x < 0.4 ? x : 0; };
   // Lyssnar på tryck. Vissa telefoner skickar bara touchstart, så båda sorterna tas emot men räknas en gång. Ger en funktion som slutar lyssna.
-  function vidTryck(fn) {
-    let sist = -1e9; const pek = e => { sist = e.timeStamp; fn(e); }, ror = e => { if (Math.abs(e.timeStamp - sist) < 120) return; for (const t of e.changedTouches) fn({ clientX: t.clientX, clientY: t.clientY, target: e.target, timeStamp: e.timeStamp, beror: true, preventDefault: () => e.cancelable && e.preventDefault() }); };
-    addEventListener('pointerdown', pek); addEventListener('touchstart', ror, { passive: false }); return () => { removeEventListener('pointerdown', pek); removeEventListener('touchstart', ror); };
+  function vidTryck(fn, dar) {
+    let sist = -1e9, nagot = false; const pek = e => { sist = e.timeStamp; nagot = true; fn(e); }, klick = e => { if (!nagot && e.detail) fn(e); }, ror = e => { if (e.cancelable && !e.target.closest?.('#topp,#paus') && (!dar || e.target.closest?.(dar))) e.preventDefault(); if (Math.abs(e.timeStamp - sist) < 120) return; nagot = true; for (const t of e.changedTouches) fn({ clientX: t.clientX, clientY: t.clientY, target: e.target, timeStamp: e.timeStamp, beror: true, preventDefault: () => e.cancelable && e.preventDefault() }); };
+    addEventListener('pointerdown', pek); addEventListener('touchstart', ror, { passive: false }); addEventListener('click', klick); return () => { removeEventListener('click', klick); removeEventListener('pointerdown', pek); removeEventListener('touchstart', ror); };
   }
   // Ljudets fördröjning mäts per enhet. Är den inte mätt används det webbläsaren själv uppger.
   const enhet = () => `${Math.min(screen.width, screen.height)}x${Math.max(screen.width, screen.height)}`;
@@ -2582,7 +2605,7 @@ for (;;) {
   }
   function bytSprak() { if (S.sprak !== 'sv') S.sprak = 'no'; Sprak.nu = S.sprak; document.documentElement.lang = S.sprak === 'no' ? 'nb' : 'sv'; document.title = T('Ane och musikalen'); oversatt($('paus')); Scen.sprak(); }
   async function valjNiva() {
-    const v = await sida(`<div class="kort"><h2>Hur svåra ska sången och dansen vara?</h2><p>Du kan ändra när du vill, i pausen eller i inställningarna.</p><div class="reglage">${Object.entries(REGLER.svarighet).map(([id, o]) => `<button data-v="${id}" class="${id === S.niva ? 'valt' : ''}"><span><b>${o.namn}</b><br><span>${o.hur}</span></span></button>`).join('')}</div><button class="liten" data-v="x">Tillbaka</button></div>`);
+    const v = await sida(`<div class="kort"><h2>Hur svåra ska sången och dansen vara?</h2><p>Du kan ändra när du vill, i pausen eller i inställningarna.</p><div class="reglage nivaer">${Object.entries(REGLER.svarighet).map(([id, o]) => `<button data-v="${id}" class="${id === S.niva ? 'valt' : ''}"><span><b>${o.namn}</b><br><span>${o.hur}</span></span></button>`).join('')}</div><button class="liten" data-v="x">Tillbaka</button></div>`);
     if (v === 'x') return false; S.niva = v; return true;
   }
   async function valjNamn() {
@@ -2595,7 +2618,7 @@ for (;;) {
     if (r === 'x') return; if (!await valjNamn()) return; if (!await valjNiva()) return; S.roll = r; S.steg = plan()[0]; blommor = 0; spara(); await prolog(); return spela(S.steg);
   }
   async function meny() {
-    spelar = false; pausad = false; $('paus').hidden = true; $('topp').hidden = true; $('sida').hidden = true; lasIn(); bytSprak(); Ljud.satt(S.ljud); ljudIkon(); trog = 0; Scen.enkel(S.enkel || forenklad);
+    spelar = false; pausad = false; $('paus').hidden = true; $('topp').hidden = true; $('sida').hidden = true; lasIn(); bytSprak(); Ljud.satt(S.ljud); ljudIkon(); trog = 0; Scen.enkel(S.enkel || forenklad || Pek.liten);
     Scen.fyr(0); Scen.tomScen(); Scen.satt(S.val); Scen.kuliss(1, S.val.akt1); Scen.stamning(S.val.ton, 1); Scen.brett(true); Scen.zoom(); Scen.stallUpp(['majken', 'tore', 'idris', 'frost']); Scen.fig.ane.pose = 'vinka'; Scen.ridan(1, 0.5); 
     const v = await sida(`<div class="meny"><h1>Ane och musikalen</h1><p>${S.roll ? S.premiarer ? T(S.premiarer === 1 ? '{0} premiär, som mest {1} blommor' : '{0} premiärer, som mest {1} blommor', S.premiarer, S.bast) : T('Nästa: {0}', T(STEG[S.steg])) : 'Stå på scenen eller styr den från kulissen.'}</p><button class="stor" data-v="${S.roll ? 'forts' : 'ny'}">${S.roll ? S.premiarer ? 'Spela premiären' : 'Fortsätt' : 'Börja'}</button>${S.roll ? '<button class="liten" data-v="valj">Välj steg eller roll</button>' : ''}<div class="par"><button class="liten" data-v="forrad">${T('Rekvisita {0}/{1}', S.rekvisita.length, REKVISITA.length)}</button><button class="liten" data-v="inst">Inställningar</button>${S.premiarer && (Skapa.kan() || S.musikaler.length) ? '<button class="liten" data-v="bygg">Nya musikaler</button>' : ''}</div><div class="sprak" role="group" aria-label="Språk"><button data-v="no" lang="no" aria-pressed="${S.sprak === 'no'}">Norsk</button><button data-v="sv" lang="sv" aria-pressed="${S.sprak !== 'no'}">Svenska</button></div></div>`, () => Scen.panel($('sida').firstChild.offsetHeight + 12), 'start');
     if (!['inst', 'forrad', 'bygg', 'no', 'sv'].includes(v)) { lasIn(); Scen.brett(false); }
@@ -2605,7 +2628,7 @@ for (;;) {
     if (v === 'valj') { const n = S.premiarer ? 6 : S.steg + 1; const w = await sida(`<div class="kort"><h2>Välj steg</h2><p>${T('Du är {0} i den här uppsättningen.', T(ROLLER[S.roll || 'bada'].namn).toLowerCase())}</p><div class="reglage">${plan().filter(i => i < n).map(i => `<button data-v="${i}">${STEG[i]}</button>`).join('')}</div><button class="stor" data-v="roll">Ny uppsättning, välj roll</button><button class="liten" data-v="prolog">Hör berättelsen igen</button><button class="liten" data-v="x">Tillbaka</button></div>`); if (w === 'prolog') return prolog(); if (w === 'roll') return nyRoll(); if (w !== 'x') return spela(+w); }
     if (v === 'bygg') return verkstad();
     if (v === 'forrad') { const h = await sida(`<div class="kort" style="width:min(100%,620px)"><h2>Rekvisitaförrådet</h2><ul class="lista">${REKVISITA.map(r => `<li class="${S.rekvisita.includes(r.id) ? 'har' : ''}"><b>${S.rekvisita.includes(r.id) ? r.namn : 'Tom hylla'}</b><span>${S.rekvisita.includes(r.id) ? r.gor : r.hur}</span></li>`).join('')}</ul><p class="not">Före premiären får du välja en sak att ta med på scenen.</p>${S.rekvisita.includes('nyckel') ? `<button class="liten" data-v="hemlig" ${julafton() ? '' : 'disabled'}>${julafton() ? 'Lås upp fyren' : 'Fyren öppnar på julafton'}</button>` : ''}<button class="stor" data-v="x">Stäng</button></div>`); if (h === 'hemlig') { spelar = true; $('topp').hidden = false; $('antal').textContent = blommor; await hemlig(); } }
-    if (v === 'inst') { for (;;) { const k = await sida(`<div class="kort"><h2>Inställningar</h2><div class="reglage"><button data-v="namn"><span>Huvudperson</span><b>Ane</b></button><button data-v="niva"><span>Sång och dans</span><b>${niva().namn}</b></button><button data-v="ljud"><span>Ljud</span><b>${S.ljud ? 'På' : 'Av'}</b></button><button data-v="test"><span>Testa ljudet</span><b>${S.ljudtest || 'Spela en fanfar'}</b></button><button data-v="enkel"><span>Grafik</span><b>${S.enkel ? 'Enkel, för äldre enheter' : 'Full'}</b></button></div><button class="stor" data-v="x">Klar</button></div>`); if (k === 'x') break; if (k === 'namn') { await valjNamn(); spara(); continue; } if (k === 'niva') { await valjNiva(); spara(); continue; } if (k === 'test') { S.ljud = true; Ljud.satt(true); ljudIkon(); const ok = await Ljud.redo(1500); Ljud.fx.fanfar(); S.ljudtest = ok ? 'Spelas nu. Hörs inget: höj volymen' : 'Webbläsaren stoppar ljudet'; continue; } S[k] = !S[k]; if (k === 'ljud') { Ljud.satt(S.ljud); ljudIkon(); } if (k === 'enkel') Scen.enkel(S.enkel); spara(); } }
+    if (v === 'inst') { for (;;) { const k = await sida(`<div class="kort"><h2>Inställningar</h2><div class="reglage"><button data-v="namn"><span>Huvudperson</span><b>Ane</b></button><button data-v="niva"><span>Sång och dans</span><b>${niva().namn}</b></button><button data-v="ljud"><span>Ljud</span><b>${S.ljud ? 'På' : 'Av'}</b></button><button data-v="test"><span>Testa ljudet</span><b>${S.ljudtest || 'Spela en fanfar'}</b></button><button data-v="tryck"><span>Testa trycken</span><b>Prova pekskärmen</b></button><button data-v="enkel"><span>Grafik</span><b>${S.enkel ? 'Enkel, för äldre enheter' : 'Full'}</b></button></div><button class="stor" data-v="x">Klar</button></div>`); if (k === 'x') break; if (k === 'namn') { await valjNamn(); spara(); continue; } if (k === 'niva') { await valjNiva(); spara(); continue; } if (k === 'tryck') { await provaTryck(); continue; } if (k === 'test') { S.ljud = true; Ljud.satt(true); ljudIkon(); const ok = await Ljud.redo(1500); Ljud.fx.fanfar(); S.ljudtest = ok ? 'Spelas nu. Hörs inget: höj volymen' : 'Webbläsaren stoppar ljudet'; continue; } S[k] = !S[k]; if (k === 'ljud') { Ljud.satt(S.ljud); ljudIkon(); } if (k === 'enkel') Scen.enkel(S.enkel); spara(); } }
   }
   async function kor() { for (;;) { try { await meny(); } catch (e) { if (!(e instanceof Avbrott)) { console.error(e); avbrytAllt(); } } } }
 
