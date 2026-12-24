@@ -90,6 +90,7 @@ button:disabled{opacity:.55;cursor:default}.reglage.tva{grid-template-columns:re
 #chatt .cform{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end;padding-top:8px}#chatt textarea{font:inherit;border:0;border-radius:14px;padding:11px 14px;resize:none;background:#fffdf6;color:var(--black);width:100%}#chatt .stor{width:auto;font-size:18px}#chatt .kortet .stor{width:100%}#chatt .not{color:#b9c9c6;padding-top:8px}.dold{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.stor.ny{margin-top:10px}
 @media(max-width:520px){.ptopp h2{display:none}.ptopp button{flex:1;padding:6px 8px}.val.tre{grid-template-columns:1fr}.val.tre button{padding:8px 14px}.text{font-size:18px}}
 @media(max-height:480px){.ptopp{padding:3px 10px}.plat{padding-bottom:4px}.plage{padding:2px 12px}.plage button{min-height:36px}.tangenter{height:100px}.blad{padding:2px 10px}.blad svg{height:calc(100vh - 256px);min-height:92px}body{font-size:15px}.val.tre{grid-template-columns:repeat(3,minmax(0,1fr))}.ruta{padding:10px 14px}.text{font-size:16px;min-height:0}.fraga{font-size:18px;margin-bottom:6px}.vidare{margin-top:2px;min-height:44px}#rad{min-height:0;font-size:17px}#bana{height:80px}#knappar button{height:50px}#knappar svg{width:32px;height:32px}.val{gap:5px}.val.replik{grid-template-columns:repeat(3,minmax(0,1fr))}.val button{padding:7px 10px}.meny h1{text-shadow:0 3px 14px #000;font-size:34px}}
+#melodival{position:fixed;inset:0;z-index:10;background:var(--djup);display:grid;place-items:start center;overflow:auto;padding:16px}#melodival .kort{margin:auto}#melodival h3{margin:14px 0 6px;font-size:18px}#melodival .stor{margin-top:12px}.plage .skrivknapp{background:#ffffff1f}
 #skriv svg>text{display:none}
 @media(max-height:480px){#skriv{grid-template-columns:auto 1fr;grid-template-rows:auto minmax(0,1fr) auto auto}#skriv>*{grid-column:1/-1}#skriv .plat{grid-area:1/1;padding:3px 10px}#skriv .ptopp{grid-area:1/2;justify-content:flex-end}#skriv h2,#skriv .klart{display:none}#skriv .tangenter{height:84px}#skriv .blad svg{height:calc(100vh - 190px)}}
 @media(max-height:480px){.meny{width:min(100%,640px);grid-template-columns:1fr 1fr}.meny h1,.meny p{display:none}.meny .par{display:contents}.slut{display:flex;align-items:center;gap:20px;width:auto!important}.slut .par{grid-template-columns:200px}.slut .affisch{width:auto;height:calc(100vh - 32px)}}
@@ -937,6 +938,10 @@ const NORSK = {
  "Spelsätt": "Spillemåte",
  "Visa tangenterna": "Vis tangentene",
  "Spela fritt": "Spill fritt",
+ "Skriv en egen melodi": "Lag din egen melodi", "Välj en sång ur dina musikaler.": "Velg en sang fra musikalene dine.",
+ "Melodin behöver en sångtext ur en musikal som du har skapat. Spela klart premiären först, så kan du skapa en under Nya musikaler i menyn.": "Melodien trenger en sangtekst fra en musikal du har laget. Spill ferdig premieren først, så kan du lage en under Nye musikaler i menyen.",
+ "Melodin behöver en sångtext ur en musikal som du har skapat. Gå till menyn och tryck på Nya musikaler, så hjälper Claude dig.": "Melodien trenger en sangtekst fra en musikal du har laget. Gå til menyen og trykk på Nye musikaler, så hjelper Claude deg.",
+ "Melodin behöver en sångtext ur en musikal som du har skapat. Det går inte att skapa nya musikaler just nu. Fråga en förälder.": "Melodien trenger en sangtekst fra en musikal du har laget. Det går ikke an å lage nye musikaler akkurat nå. Spør en forelder.",
  "Lyssna": "Lytt", "Avbryt": "Avbryt", "Spara": "Lagre", "Ångra": "Angre", "Börja om": "Begynn på nytt", "Tempo": "Tempo", "Lugn": "Rolig", "Lagom": "Middels", "Snabb": "Rask", "Rytm": "Rytme", "Färdig rytm": "Ferdig rytme", "Min rytm": "Min rytme", "Din melodi": "Melodien din",
  "Samma som rad {0}": "Samme som linje {0}", "Sång {0}": "Sang {0}", "Ta bort melodin": "Slett melodien", "Skriv egna melodier på pianot:": "Lag egne melodier på pianoet:",
  "Alla toner är skrivna. Lyssna eller spara.": "Alle tonene er skrevet. Lytt eller lagre.", "Tryck en tangent för varje stavelse.": "Trykk en tangent for hver stavelse.",
@@ -1821,13 +1826,13 @@ const Piano = (() => {
     b.onclick = e => { const g = e.target.closest('.ton'); if (g) { stopp(); nu = +g.dataset.nr; ljud(ton[nu].m); visa(); } };
     el.querySelectorAll('[data-lat]').forEach(k => k.setAttribute('aria-pressed', k.dataset.lat === id)); visa();
   }
-  function oppna(klar, forst) { // forst: börja med spelarens egna sånger
+  function oppna(klar, forst, skriv) { // forst: börja med spelarens egna sånger. skriv: anropas av knappen för egna melodier
     stang = klar; el = document.getElementById('piano'); el.hidden = false; const vita = []; for (let m = LAG; m <= HOG; m++) if (!SVART.includes(m % 12)) vita.push(m);
     const b = 100 / vita.length;
     el.innerHTML = `<div class="ptopp"><h2>${T('Piano')}</h2><button data-p="hor">${T('Hör melodin')}</button><button data-p="om">${T('Från början')}</button><button data-p="x">${T('Stäng')}</button></div>
-      <div class="plat">${Object.entries(Noter.alla()).map(([k, l]) => `<button data-lat="${k}">${l.egen ? l.namn : T(l.namn)}</button>`).join('')}</div><div class="blad"></div><div class="plage"><div role="group" aria-label="${T('Spelsätt')}"><button data-h="1">${T('Visa tangenterna')}</button><button data-h="">${T('Spela fritt')}</button></div><p class="klart" aria-live="polite"></p></div>
+      <div class="plat">${Object.entries(Noter.alla()).map(([k, l]) => `<button data-lat="${k}">${l.egen ? l.namn : T(l.namn)}</button>`).join('')}</div><div class="blad"></div><div class="plage"><div role="group" aria-label="${T('Spelsätt')}"><button data-h="1">${T('Visa tangenterna')}</button><button data-h="">${T('Spela fritt')}</button></div><button class="skrivknapp" data-p="skriv">${T('Skriv en egen melodi')}</button><p class="klart" aria-live="polite"></p></div>
       <div class="tangenter">${vita.map((m, i) => `<button class="vit" data-m="${m}" style="left:${i * b}%;width:${b}%">${Noter.namn(m)}</button>`).join('')}${vita.map((m, i) => SVART.includes((m + 1) % 12) && m + 1 <= HOG ? `<button class="svart" data-m="${m + 1}" style="left:${(i + 1) * b - b * 0.31}%;width:${b * 0.62}%" aria-label="${Noter.namn(m + 1)}"></button>` : '').join('')}</div>`;
-    el.querySelector('[data-p=hor]').onclick = hor; el.querySelector('[data-p=om]').onclick = () => { stopp(); nu = 0; visa(); }; el.querySelector('[data-p=x]').onclick = stangNu;
+    el.querySelector('[data-p=hor]').onclick = hor; el.querySelector('[data-p=om]').onclick = () => { stopp(); nu = 0; visa(); }; el.querySelector('[data-p=x]').onclick = stangNu; el.querySelector('[data-p=skriv]').onclick = () => { stang = null; stangNu(); skriv(); };
     el.querySelectorAll('[data-lat]').forEach(k => k.onclick = () => valj(k.dataset.lat));
     const lage = () => el.querySelectorAll('[data-h]').forEach(k => k.setAttribute('aria-pressed', !!k.dataset.h === hjalp));
     el.querySelectorAll('[data-h]').forEach(k => k.onclick = () => { hjalp = !!k.dataset.h; egen = false; lage(); visa(); }); lage();
@@ -2478,6 +2483,21 @@ for (;;) {
   }
 
   // ---------- Chatten där nya musikaler byggs ----------
+  function pausPiano(forst) { Noter.satt(egnaSanger()); Piano.oppna(() => $('forts').focus(), forst, valjMelodi); }
+  // Från pianot i pausen: välj en sång ur en egen musikal och skriv en melodi till den. Föreställningen väntar under tiden.
+  async function valjMelodi() {
+    const alla = S.musikaler.filter(m => !(m.sid && window.portal?.sparrade?.includes(m.sid))), e = document.createElement('div'); e.id = 'melodival'; e.setAttribute('role', 'dialog'); e.setAttribute('aria-label', T('Skriv en egen melodi'));
+    const hjalp = !S.premiarer ? 'Melodin behöver en sångtext ur en musikal som du har skapat. Spela klart premiären först, så kan du skapa en under Nya musikaler i menyn.' : Skapa.kan() ? 'Melodin behöver en sångtext ur en musikal som du har skapat. Gå till menyn och tryck på Nya musikaler, så hjälper Claude dig.' : 'Melodin behöver en sångtext ur en musikal som du har skapat. Det går inte att skapa nya musikaler just nu. Fråga en förälder.';
+    const k = document.createElement('div'); k.className = 'kort'; const lagg = (tagg, text, klass = '') => { const x = document.createElement(tagg); x.textContent = text; x.className = klass; k.append(x); return x; };
+    lagg('h2', T('Skriv en egen melodi')); lagg('p', T(alla.length ? 'Välj en sång ur dina musikaler.' : hjalp));
+    const vald = await new Promise(ja => {
+      for (const m of alla) { lagg('h3', m.data.titel); const r = lagg('div', '', 'reglage'); m.data.akter.forEach((a, i) => { if (!a.lat) return; const b = document.createElement('button'), n = document.createElement('span'), s = document.createElement('b'); n.textContent = a.lat.namn || T('Sång {0}', i + 1); s.textContent = a.lat.egen?.av === 'barn' ? T('Din melodi') : ''; b.append(n, s); b.onclick = () => ja([a, n.textContent]); r.append(b); }); }
+      lagg('button', T('Tillbaka'), 'stor').onclick = () => ja(null); e.append(k); document.body.append(e); k.querySelector('button').focus();
+      e.onkeydown = x => { if (x.key === 'Escape') { x.stopPropagation(); ja(null); } };
+    });
+    e.remove(); if (vald) { const [a, namn] = vald, ny = await Skriv.oppna({ ...a.lat, namn }), egen = ny && Skapa.melodi(ny, a.lat.rader.length); if (egen) { a.lat.egen = egen; spara(); } }
+    pausPiano(!!vald || !!pjas);
+  }
   // Till pianot: alla sånger i den egna musikal som spelas, annars de sånger som har en egen melodi
   function egnaSanger() {
     const ut = {}; for (const m of S.musikaler) { if (pjas ? pjas.data !== m.data : m.sid && window.portal?.sparrade?.includes(m.sid)) continue; m.data.akter.forEach((a, i) => { if (a.lat && (pjas || a.lat.egen)) ut[`${m.id}-${i}`] = Skapa.lat({ ...a.lat, namn: a.lat.namn || `${m.data.titel} ${i + 1}` }); }); }
@@ -2662,7 +2682,7 @@ for (;;) {
     });
     for (const h of ['pointerdown', 'pointerup', 'touchend', 'click']) addEventListener(h, () => { if (!pausad) Ljud.starta(); }, true); // olika webbläsare släpper på ljudet vid olika händelser
     const bort = () => paus(true); addEventListener('blur', bort); document.addEventListener('visibilitychange', () => document.hidden && bort());
-    $('pausknapp').onclick = () => paus(true); $('forts').onclick = () => paus(false); $('nivaknapp').onclick = () => { const l = Object.keys(REGLER.svarighet), nu = l.find(x => REGLER.svarighet[x] === niva()); S.niva = l[(l.indexOf(nu) + 1) % l.length]; pausNiva(); spara(); }; $('pianoknapp').onclick = () => { Noter.satt(egnaSanger()); Piano.oppna(() => $('forts').focus(), !!pjas); };
+    $('pausknapp').onclick = () => paus(true); $('forts').onclick = () => paus(false); $('nivaknapp').onclick = () => { const l = Object.keys(REGLER.svarighet), nu = l.find(x => REGLER.svarighet[x] === niva()); S.niva = l[(l.indexOf(nu) + 1) % l.length]; pausNiva(); spara(); }; $('pianoknapp').onclick = () => pausPiano(!!pjas);
     $('avsluta').onclick = () => { pausad = false; $('paus').hidden = true; spelar = false; avbrytAllt(); };
     $('ljud').onclick = () => { S.ljud = !S.ljud; Ljud.satt(S.ljud); ljudIkon(); spara(); };
     requestAnimationFrame(loop); $('laddar').remove(); kor();
