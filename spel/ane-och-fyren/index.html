@@ -802,9 +802,9 @@ const NORSK = {
  "Vad vill du göra?": "Hva vil du gjøre?",
  "Tillbaka": "Tilbake",
  "Inställningar": "Innstillinger",
- "Välj steg eller roll": "Velg steg eller rolle",
+ "Fortsätt: {0}": "Fortsett: {0}", "Du är {0}.": "Du er {0}.", "Byt roll": "Bytt rolle", "Var vill du börja?": "Hvor vil du begynne?", "Det du har spelat finns kvar.": "Det du har spilt, er fortsatt der.",
+ "Fler steg öppnas när du spelar vidare.": "Flere steg åpnes når du spiller videre.", "Ny uppsättning från början": "Ny oppsetning fra begynnelsen",
  "Välj steg": "Velg steg",
- "Ny uppsättning, välj roll": "Ny oppsetning, velg rolle",
  "Hör berättelsen igen": "Hør fortellingen igjen",
  "Rekvisitaförrådet": "Rekvisittlageret",
  "Stäng": "Lukk",
@@ -832,7 +832,6 @@ const NORSK = {
  "{0} premiärer, som mest {1} blommor": "{0} premierer, på det meste {1} blomster",
  "Nästa: {0}": "Neste: {0}",
  "Rekvisita {0}/{1}": "Rekvisitter {0}/{1}",
- "Du är {0} i den här uppsättningen.": "Du er {0} i denne oppsetningen.",
  "Berättelsen är påhittad, men Filtvet fyr finns på riktigt. Den står vid Oslofjorden, i Asker i Norge.": "Fortellingen er oppdiktet, men Filtvet fyr finnes på ordentlig. Det står ved Oslofjorden, i Asker i Norge.",
  "Ane och fyren": "Ane og fyret",
  "Ane och musikalen": "Ane og musikalen",
@@ -2617,15 +2616,27 @@ for (;;) {
     const r = await sida(`<div class="kort"><h2>Vad vill du göra?</h2><div class="reglage">${Object.entries(ROLLER).map(([id, o]) => `<button data-v="${id}"><span><b>${o.namn}</b><br>${o.hur}</span></button>`).join('')}</div><p class="not">Berättelsen är påhittad, men Filtvet fyr finns på riktigt. Den står vid Oslofjorden, i Asker i Norge.</p><button class="liten" data-v="x">Tillbaka</button></div>`);
     if (r === 'x') return; if (!await valjNamn()) return; if (!await valjNiva()) return; S.roll = r; S.steg = plan()[0]; blommor = 0; spara(); await prolog(); return spela(S.steg);
   }
+  // Steg som går att spela: alla efter första premiären, annars de man har kommit till
+  async function valjSteg() {
+    const n = S.premiarer ? 6 : S.steg + 1;
+    const w = await sida(`<div class="kort"><h2>Var vill du börja?</h2><p>${T('Du är {0}.', T(ROLLER[S.roll || 'bada'].namn).toLowerCase())} ${S.premiarer ? '' : T('Fler steg öppnas när du spelar vidare.')}</p><div class="reglage">${plan().filter(i => i < n).map(i => `<button data-v="${i}">${STEG[i]}</button>`).join('')}</div><button class="liten" data-v="byt">Byt roll</button><button class="liten" data-v="ny">Ny uppsättning från början</button><button class="liten" data-v="prolog">Hör berättelsen igen</button><button class="liten" data-v="x">Tillbaka</button></div>`);
+    if (w === 'byt') return bytRoll(); if (w === 'ny') return nyRoll(); if (w === 'prolog') return prolog(); if (w !== 'x') return spela(+w);
+  }
+  // Byter roll utan att börja om. Premiärer, rekvisita och val finns kvar.
+  async function bytRoll() {
+    const r = await sida(`<div class="kort"><h2>Byt roll</h2><p>Det du har spelat finns kvar.</p><div class="reglage">${Object.entries(ROLLER).map(([id, o]) => `<button data-v="${id}" class="${id === S.roll ? 'valt' : ''}"><span><b>${o.namn}</b><br>${o.hur}</span></button>`).join('')}</div><button class="liten" data-v="x">Tillbaka</button></div>`);
+    if (r === 'x') return; S.roll = r; if (!plan().includes(S.steg)) S.steg = plan().find(i => i > S.steg) ?? 5; spara(); return valjSteg();
+  }
   async function meny() {
     spelar = false; pausad = false; $('paus').hidden = true; $('topp').hidden = true; $('sida').hidden = true; lasIn(); bytSprak(); Ljud.satt(S.ljud); ljudIkon(); trog = 0; Scen.enkel(S.enkel || forenklad || Pek.liten);
     Scen.fyr(0); Scen.tomScen(); Scen.satt(S.val); Scen.kuliss(1, S.val.akt1); Scen.stamning(S.val.ton, 1); Scen.brett(true); Scen.zoom(); Scen.stallUpp(['majken', 'tore', 'idris', 'frost']); Scen.fig.ane.pose = 'vinka'; Scen.ridan(1, 0.5); 
-    const v = await sida(`<div class="meny"><h1>Ane och musikalen</h1><p>${S.roll ? S.premiarer ? T(S.premiarer === 1 ? '{0} premiär, som mest {1} blommor' : '{0} premiärer, som mest {1} blommor', S.premiarer, S.bast) : T('Nästa: {0}', T(STEG[S.steg])) : 'Stå på scenen eller styr den från kulissen.'}</p><button class="stor" data-v="${S.roll ? 'forts' : 'ny'}">${S.roll ? S.premiarer ? 'Spela premiären' : 'Fortsätt' : 'Börja'}</button>${S.roll ? '<button class="liten" data-v="valj">Välj steg eller roll</button>' : ''}<div class="par"><button class="liten" data-v="forrad">${T('Rekvisita {0}/{1}', S.rekvisita.length, REKVISITA.length)}</button><button class="liten" data-v="inst">Inställningar</button>${S.premiarer && (Skapa.kan() || S.musikaler.length) ? '<button class="liten" data-v="bygg">Nya musikaler</button>' : ''}</div><div class="sprak" role="group" aria-label="Språk"><button data-v="no" lang="no" aria-pressed="${S.sprak === 'no'}">Norsk</button><button data-v="sv" lang="sv" aria-pressed="${S.sprak !== 'no'}">Svenska</button></div></div>`, () => Scen.panel($('sida').firstChild.offsetHeight + 12), 'start');
+    const v = await sida(`<div class="meny"><h1>Ane och musikalen</h1><p>${S.roll ? T('Du är {0}.', T(ROLLER[S.roll].namn).toLowerCase()) + ' ' : ''}${S.roll ? S.premiarer ? T(S.premiarer === 1 ? '{0} premiär, som mest {1} blommor' : '{0} premiärer, som mest {1} blommor', S.premiarer, S.bast) : T('Nästa: {0}', T(STEG[S.steg])) : 'Stå på scenen eller styr den från kulissen.'}</p><button class="stor" data-v="${S.roll ? 'forts' : 'ny'}">${S.roll ? S.steg === 5 ? 'Spela premiären' : T('Fortsätt: {0}', T(STEG[S.steg])) : 'Börja'}</button>${S.roll ? '<div class="par"><button class="liten" data-v="valj">Välj steg</button><button class="liten" data-v="byt">Byt roll</button></div>' : ''}<div class="par"><button class="liten" data-v="forrad">${T('Rekvisita {0}/{1}', S.rekvisita.length, REKVISITA.length)}</button><button class="liten" data-v="inst">Inställningar</button>${S.premiarer && (Skapa.kan() || S.musikaler.length) ? '<button class="liten" data-v="bygg">Nya musikaler</button>' : ''}</div><div class="sprak" role="group" aria-label="Språk"><button data-v="no" lang="no" aria-pressed="${S.sprak === 'no'}">Norsk</button><button data-v="sv" lang="sv" aria-pressed="${S.sprak !== 'no'}">Svenska</button></div></div>`, () => Scen.panel($('sida').firstChild.offsetHeight + 12), 'start');
     if (!['inst', 'forrad', 'bygg', 'no', 'sv'].includes(v)) { lasIn(); Scen.brett(false); }
     if (v === 'no' || v === 'sv') { S.sprak = v; spara(); return; }
     if (v === 'ny') return nyRoll();
     if (v === 'forts') return spela(S.steg);
-    if (v === 'valj') { const n = S.premiarer ? 6 : S.steg + 1; const w = await sida(`<div class="kort"><h2>Välj steg</h2><p>${T('Du är {0} i den här uppsättningen.', T(ROLLER[S.roll || 'bada'].namn).toLowerCase())}</p><div class="reglage">${plan().filter(i => i < n).map(i => `<button data-v="${i}">${STEG[i]}</button>`).join('')}</div><button class="stor" data-v="roll">Ny uppsättning, välj roll</button><button class="liten" data-v="prolog">Hör berättelsen igen</button><button class="liten" data-v="x">Tillbaka</button></div>`); if (w === 'prolog') return prolog(); if (w === 'roll') return nyRoll(); if (w !== 'x') return spela(+w); }
+    if (v === 'valj') return valjSteg();
+    if (v === 'byt') return bytRoll();
     if (v === 'bygg') return verkstad();
     if (v === 'forrad') { const h = await sida(`<div class="kort" style="width:min(100%,620px)"><h2>Rekvisitaförrådet</h2><ul class="lista">${REKVISITA.map(r => `<li class="${S.rekvisita.includes(r.id) ? 'har' : ''}"><b>${S.rekvisita.includes(r.id) ? r.namn : 'Tom hylla'}</b><span>${S.rekvisita.includes(r.id) ? r.gor : r.hur}</span></li>`).join('')}</ul><p class="not">Före premiären får du välja en sak att ta med på scenen.</p>${S.rekvisita.includes('nyckel') ? `<button class="liten" data-v="hemlig" ${julafton() ? '' : 'disabled'}>${julafton() ? 'Lås upp fyren' : 'Fyren öppnar på julafton'}</button>` : ''}<button class="stor" data-v="x">Stäng</button></div>`); if (h === 'hemlig') { spelar = true; $('topp').hidden = false; $('antal').textContent = blommor; await hemlig(); } }
     if (v === 'inst') { for (;;) { const k = await sida(`<div class="kort"><h2>Inställningar</h2><div class="reglage"><button data-v="namn"><span>Huvudperson</span><b>Ane</b></button><button data-v="niva"><span>Sång och dans</span><b>${niva().namn}</b></button><button data-v="ljud"><span>Ljud</span><b>${S.ljud ? 'På' : 'Av'}</b></button><button data-v="test"><span>Testa ljudet</span><b>${S.ljudtest || 'Spela en fanfar'}</b></button><button data-v="tryck"><span>Testa trycken</span><b>Prova pekskärmen</b></button><button data-v="enkel"><span>Grafik</span><b>${S.enkel ? 'Enkel, för äldre enheter' : 'Full'}</b></button></div><button class="stor" data-v="x">Klar</button></div>`); if (k === 'x') break; if (k === 'namn') { await valjNamn(); spara(); continue; } if (k === 'niva') { await valjNiva(); spara(); continue; } if (k === 'tryck') { await provaTryck(); continue; } if (k === 'test') { S.ljud = true; Ljud.satt(true); ljudIkon(); const ok = await Ljud.redo(1500); Ljud.fx.fanfar(); S.ljudtest = ok ? 'Spelas nu. Hörs inget: höj volymen' : 'Webbläsaren stoppar ljudet'; continue; } S[k] = !S[k]; if (k === 'ljud') { Ljud.satt(S.ljud); ljudIkon(); } if (k === 'enkel') Scen.enkel(S.enkel); spara(); } }
