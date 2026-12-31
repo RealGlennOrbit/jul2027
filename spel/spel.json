@@ -65,5 +65,17 @@
       "rum": "pernyckel",
       "rumstjarnor": "hogst"
     }
+  },
+  {
+    "id": "skidorientering",
+    "titel": "Skidorientering",
+    "text": "Hitta kontrollerna i skogen med karta och kompass.",
+    "emoji": "🧭",
+    "rorelse": true,
+    "bild": "bild.jpg",
+    "byggom": false,
+    "slaihop": {
+      "rekord": "lagst"
+    }
   }
 ]

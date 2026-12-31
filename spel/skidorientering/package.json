@@ -1,0 +1,7 @@
+{
+  "name": "skidorientering",
+  "private": true,
+  "type": "module",
+  "scripts": { "bygg": "node bygg.mjs" },
+  "devDependencies": { "@fontsource/barlow-semi-condensed": "^5.0.0", "three": "0.128.0" }
+}
