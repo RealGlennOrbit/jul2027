@@ -108,7 +108,7 @@ table{width:100%;border-collapse:collapse;margin-top:12px;font-variant-numeric:t
       <li><b>Passa kartan:</b> kartan vrids inte av sig själv. Vrid telefonen som en ratt, eller dra runt kompassen med fingret om du valt För hand, tills kartans blå nordlinjer pekar som kompassnålen. Då blir kompassen grön. Med Lås kartan kan du vrida tillbaka telefonen utan att kartan följer med. Att vrida kartan med två fingrar fungerar alltid. Lås gärna skärmens rotation i telefonen.</li>
       <li><b>Kartan:</b> dra och nyp för att flytta och zooma. Tjock grön linje är bred skidled, tunn grön är smalt spår, gult är öppen mark, vitt är skog, blått är sjö eller myr och bruna linjer är höjdkurvor (5 m).</li>
       <li><b>Spårnätet:</b> det blir tätare för varje svårighet. Fler korsningar ger fler vägval och gör det lättare att svänga fel.</li>
-      <li><b>Kontroller:</b> de sitter alltid på spår. Kolla att kodsiffran stämmer. Det finns skärmar längs spåren som inte hör till din bana.</li>
+      <li><b>Kontroller:</b> de sitter alltid på spår. Kolla att kodsiffran stämmer. På kartan står kontrollens nummer och sedan kodsiffran, till exempel 1-45. Det finns skärmar längs spåren som inte hör till din bana. På natten sitter det en reflexstav i blått, vitt och rött i stället för skärmen.</li>
       <li><b>Fart:</b> spår är snabbast, lössnö i skog långsammast. Stakning kostar ork.</li>
     </ul></details>
   </div></div>
@@ -160,11 +160,19 @@ function makeWorld(seed,count,lvl){
   for(let j=0;j<K;j++)for(let i=0;i<K;i++)nodes.push({x:145+i*A+(r()-.5)*J,z:145+j*A+(r()-.5)*J,e:[]});
   let ca=[];for(let j=0;j<K;j++)for(let i=0;i<K;i++){const k=j*K+i;if(i<K-1)ca.push([k,k+1]);if(j<K-1)ca.push([k,k+K]);if(i<K-1&&j<K-1&&r()<.25)ca.push(r()<.5?[k,k+K+1]:[k+1,k+K])}
   ca=ca.map(e=>[r(),e]).sort((a,b)=>a[0]-b[0]).map(e=>e[1]);
-  const par=nodes.map((_,i)=>i),find=i=>par[i]===i?i:par[i]=find(par[i]);
-  for(const[a,b]of ca){const A=find(a),B=find(b);if(A===B&&r()>.3)continue;par[A]=B;
+  // Högst tre spår möts i en korsning (förbundets arrangörsstöd). Först ett sammanhängande nät, sedan genvägar, sist bort med återvändsgränder.
+  const par=nodes.map((_,i)=>i),find=i=>par[i]===i?i:par[i]=find(par[i]),grad=nodes.map(()=>0),val=[];
+  const lagg=e=>{val.push(e);grad[e[0]]++;grad[e[1]]++;par[find(e[0])]=find(e[1])},ledig=e=>grad[e[0]]<3&&grad[e[1]]<3&&!val.includes(e);
+  for(const e of ca)if(ledig(e)&&find(e[0])!==find(e[1]))lagg(e);
+  for(const e of ca)if(find(e[0])!==find(e[1]))lagg(e);
+  for(const e of ca)if((grad[e[0]]===1||grad[e[1]]===1)&&ledig(e))lagg(e);
+  for(const e of ca)if(ledig(e)&&r()<.85)lagg(e);
+  nodes.forEach((n,i)=>n.k=i);
+  for(const[a,b]of val){
     const p=nodes[a],q=nodes[b],L=hypot(q.x-p.x,q.z-p.z),nx=-(q.z-p.z)/L,nz=(q.x-p.x)/L,am=(r()-.5)*L*.35,a2=(r()-.5)*L*.2,n=max(8,L/2|0),pts=[];
     for(let i=0;i<=n;i++){const t=i/n,w=sin(PI*t)*am+sin(2*PI*t)*a2+sin(PI*t)*sin(t*17+a)*bukt;pts.push([p.x+(q.x-p.x)*t+nx*w,p.z+(q.z-p.z)*t+nz*w])}
-    const e={a,b,wide:r()<nat.bred,pts};edges.push(e);p.e.push(e);q.e.push(e);
+    let Ln=0,brant=0;for(let i=1;i<=n;i++)Ln+=hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);for(let i=0;i+10<=n;i+=5)brant=max(brant,abs(H(...pts[i+10])-H(...pts[i]))/20);
+    const e={a,b,wide:r()<nat.bred||brant>.2,pts,k:edges.length};e.c=Ln/BASE[e.wide?0:1];edges.push(e);p.e.push(e);q.e.push(e);
     const R=e.wide?3.4:1.7;for(let i=0;i<n;i++)for(let s=0;s<3;s++){const x=pts[i][0]+(pts[i+1][0]-pts[i][0])*s/3,z=pts[i][1]+(pts[i+1][1]-pts[i][1])*s/3;
       for(let v=Math.ceil(z-R);v<=z+R;v++)for(let u=Math.ceil(x-R);u<=x+R;u++)if(hypot(u-x,v-z)<=R){const k=v*W+u;S[k]=max(S[k],e.wide?2:1)}}}
   const sAt=(x,z)=>S[clamp(Math.round(z),0,W-1)*W+clamp(Math.round(x),0,W-1)];
@@ -178,17 +186,30 @@ function makeWorld(seed,count,lvl){
   for(let j=26;j<N-26;j++)for(let i=26;i<N-26;i++){const v=ht[j*N1+i];if(v<14)continue;let top=1;for(let b=-7;b<=7&&top;b++)for(let a=-7;a<=7;a++)if(ht[(j+b)*N1+i+a]>v){top=0;break}if(top&&!near(i*C,j*C,5))add('topp',i*C,j*C,50)}
   put('torn',8,(x,z)=>bil(open,x,z)>-.05,60);put('sten',30,()=>1,42);
   // bana
-  const pool=[],spot=(x,z,wide,kors,ux=1,uz=0)=>{if(x<125||x>875||z<125||z>875||pool.some(f=>hypot(f.x-x,f.z-z)<45))return;
+  const pool=[],spot=(x,z,wide,kors,ux=1,uz=0,e=null,f=0,n=null)=>{const es=e?[e]:n.e;
+    // Regelverket 6.4: minst 50 m mellan kontroller, och under 100 m ska det finnas en spårkorsning emellan. 55 m ger marginal för skärmens plats bredvid spåret.
+    if(x<125||x>875||z<125||z>875||pool.some(f=>{const d=hypot(f.x-x,f.z-z);return d<55||d<105&&f.es.some(q=>es.includes(q))}))return;
+    // Inga kontroller i branta backar, särskilt inte på smala spår
+    if(es.some(q=>{const u=e?floor(f*(q.pts.length-1)):q.a===n.k?0:q.pts.length-1,A=q.pts[max(0,u-5)],B=q.pts[min(q.pts.length-1,u+5)];return abs(H(...A)-H(...B))/(hypot(A[0]-B[0],A[1]-B[1])||1)>(q.wide?.2:.13)}))return;
     let nb=null,nd=26;for(const f of F){const d=hypot(f.x-x,f.z-z);if(f.t!=='kors'&&d<nd){nd=d;nb=f}}
-    pool.push({t:kors?'kors':'spår',x,z,o:kors?1.2:wide?2.2:1.1,ux,uz,txt:kors?'spårkorsning':(wide?'skidled':'smalt spår')+(nb?' vid '+FEAT[nb.t]:'')})};
-  nodes.forEach(n=>n.e.length>2&&spot(n.x,n.z,0,1));
-  edges.map(e=>[r(),e]).sort((a,b)=>a[0]-b[0]).forEach(([,e])=>{for(const t of[.5,.3,.7]){const i=floor((e.pts.length-1)*(t+(r()-.5)*.1)),a=e.pts[i],b=e.pts[i+1],l=hypot(b[0]-a[0],b[1]-a[1])||1;spot(a[0],a[1],e.wide,0,-(b[1]-a[1])/l,(b[0]-a[0])/l)}});
+    pool.push({t:kors?'kors':'spår',es,e,f,n,x,z,o:kors?1.2:wide?2.2:1.1,ux,uz,txt:kors?'spårkorsning':(wide?'skidled':'smalt spår')+(nb?' vid '+FEAT[nb.t]:'')})};
+  nodes.forEach(n=>n.e.length>2&&spot(n.x,n.z,0,1,1,0,null,0,n));
+  edges.map(e=>[r(),e]).sort((a,b)=>a[0]-b[0]).forEach(([,e])=>{for(const t of[.5,.3,.7]){const i=floor((e.pts.length-1)*(t+(r()-.5)*.1)),a=e.pts[i],b=e.pts[i+1],l=hypot(b[0]-a[0],b[1]-a[1])||1;spot(a[0],a[1],e.wide,0,-(b[1]-a[1])/l,(b[0]-a[0])/l,e,i/(e.pts.length-1))}});
   let st=nodes.filter(n=>n.e.length>1);st=st[r()*st.length|0];
   const course=[],used=new Set;let p=st,pp=null;const D=(a,b)=>hypot(a.x-b.x,a.z-b.z);
-  for(let i=0;i<count;i++){let best=null,bs=-1e9;for(const f of pool){if(used.has(f)||D(f,st)<50)continue;const d=D(f,p);let s=r()*120-abs(d-230)*(d<130?3:.8)-(f.t==='kors'?20:0);if(pp){const c=((f.x-p.x)*(pp.x-p.x)+(f.z-p.z)*(pp.z-p.z))/(d*D(pp,p)+1);s-=max(0,c)*120}if(s>bs){bs=s;best=f}}used.add(best);course.push(best);pp=p;p=best}
-  let fin=nodes.filter(n=>n!==st&&D(n,p)>90&&!course.some(c=>D(c,n)<30)).sort((a,b)=>abs(D(a,p)-190)-abs(D(b,p)-190))[0];
-  const codes=[];for(let i=31;i<99;i++)if(i!==66&&i!==68&&i!==86&&i!==89&&i!==98)codes.push([r(),i]);codes.sort((a,b)=>a[0]-b[0]);let ci=0;
-  const flags=[],mk=(f,n)=>{let d=r()<.5?f.o:-f.o;if(!sAt(f.x+f.ux*d,f.z+f.uz*d))d=0;const g={x:f.x+f.ux*d,z:f.z+f.uz*d,code:codes[ci++][1],n,f};flags.push(g);return g};
+  // Vägval: snabbaste vägen i spårnätet, och den bästa vägen när den första görs dyr. En bra sträcka har två rimliga alternativ.
+  const ands=s=>s.e?[[s.e.a,s.f*s.e.c,s.e.k+'a'],[s.e.b,(1-s.f)*s.e.c,s.e.k+'b']]:[[(s.n||s).k,0,'']];
+  const vag=(p,q,dyr)=>{const n=nodes.length,D=Array(n).fill(1e9),T=Array(n).fill(0),fr=Array(n),kl=new Uint8Array(n),w=(k,c)=>dyr&&dyr.has(k)?c*2.5:c;
+    for(const[k,c,id]of ands(p))if(w(id,c)<D[k]){D[k]=w(id,c);T[k]=c;fr[k]=[-1,id,c]}
+    for(;;){let u=-1;for(let i=0;i<n;i++)if(!kl[i]&&D[i]<1e9&&(u<0||D[i]<D[u]))u=i;if(u<0)break;kl[u]=1;for(const e of nodes[u].e){const v=e.a===u?e.b:e.a,d=D[u]+w(e.k,e.c);if(d<D[v]){D[v]=d;T[v]=T[u]+e.c;fr[v]=[u,e.k,e.c]}}}
+    let b=null;for(const[k,c,id]of ands(q))if(!b||D[k]+w(id,c)<b.d)b={d:D[k]+w(id,c),t:T[k]+c,k,id,c};
+    const med=new Map([[b.id,b.c]]);for(let u=b.k;u>=0&&fr[u];u=fr[u][0])med.set(fr[u][1],fr[u][2]);return{t:b.t,med}};
+  const tva=(p,q)=>{if(p.e&&p.e===q.e)return 0;const a=vag(p,q),b=vag(p,q,a.med);let lika=0;for(const[k,c]of b.med)if(a.med.has(k))lika+=c;return b.t<a.t*1.35&&lika<b.t*.45?1:0};
+  const valj=(l,p)=>{l.sort((a,b)=>b[0]-a[0]);const g=l.slice(0,12).find(e=>tva(p,e[1]));return(g||l[0])[1]};
+  for(let i=0;i<count;i++){const l=[];for(const f of pool){if(used.has(f)||D(f,st)<50)continue;const d=D(f,p);let s=r()*120-abs(d-230)*(d<130?3:.8)-(f.t==='kors'?20:0);if(pp){const c=((f.x-p.x)*(pp.x-p.x)+(f.z-p.z)*(pp.z-p.z))/(d*D(pp,p)+1);s-=max(0,c)*120}l.push([s,f])}const best=valj(l,p);used.add(best);course.push(best);pp=p;p=best}
+  const fin=valj(nodes.filter(n=>n!==st&&n.e.length&&D(n,p)>90&&!course.some(c=>D(c,n)<50)).map(n=>[-abs(D(n,p)-190),n]),p);
+  const codes=[];for(let i=31;i<99;i++)if(i!==66&&i!==68&&i!==86&&i!==89&&i!==98)codes.push([r(),i]);codes.sort((a,b)=>a[0]-b[0]);const kod=f=>{const nara=flags.filter(g=>hypot(g.x-f.x,g.z-f.z)<160).map(g=>g.code),i=max(0,codes.findIndex(([,c])=>!nara.some(k=>abs(k-c)<3||k%10*10+(k/10|0)===c)));return codes.splice(i,1)[0][1]};
+  const flags=[],mk=(f,n)=>{let d=r()<.5?f.o:-f.o;if(!sAt(f.x+f.ux*d,f.z+f.uz*d))d=0;const g={x:f.x+f.ux*d,z:f.z+f.uz*d,code:kod(f),n,f};flags.push(g);return g};
   const ctr=course.map((f,i)=>mk(f,i));
   pool.filter(f=>!used.has(f)&&D(f,fin)>30&&D(f,st)>30).map(f=>[r(),f]).sort((a,b)=>a[0]-b[0]).slice(0,nat.falska).forEach(e=>mk(e[1],-1));
   // träd, högst ett per 8 m-ruta
@@ -227,14 +248,14 @@ function drawMap(cv,v,extra){
   const q=1/v.s,P=[G.start,...G.ctr.map(c=>c.f),G.fin],R=max(13,11*q),m=R/1995,lw=max(330*m,1.8*q),VI='#a626ff';g.lineJoin='miter';g.lineCap='butt';g.strokeStyle=g.fillStyle=VI;
   // undre violett: ringar och linjer multipliceras, så att spåren syns igenom (703, 705)
   g.globalCompositeOperation='multiply';g.lineWidth=lw;
-  for(let i=0;i+1<P.length;i++){const a=P[i],b=P[i+1],d=hypot(b.x-a.x,b.z-a.z),ux=(b.x-a.x)/d,uz=(b.z-a.z)/d,r0=(i?2500:2750)*m,r1=(i+2<P.length?2500:2850)*m;g.beginPath();g.moveTo(a.x+ux*r0,a.z+uz*r0);g.lineTo(b.x-ux*r1,b.z-uz*r1);g.stroke()}
+  for(let i=0;i+1<P.length;i++){const a=P[i],b=P[i+1],d=hypot(b.x-a.x,b.z-a.z),ux=(b.x-a.x)/d,uz=(b.z-a.z)/d,r0=(i?1995:2360)*m,r1=(i+2<P.length?1995:2330)*m;g.beginPath();g.moveTo(a.x+ux*r0,a.z+uz*r0);g.lineTo(b.x-ux*r1,b.z-uz*r1);g.stroke()}
   G.ctr.forEach((c,i)=>{g.lineWidth=i===v.cur?lw*1.8:lw;g.beginPath();g.arc(c.f.x,c.f.z,R,0,7);g.stroke()});
   // övre violett: start, mittpunkter, mål och siffror (701, 703, 706, 704)
   g.globalCompositeOperation='source-over';g.lineWidth=lw;
   g.save();g.translate(P[0].x,P[0].z);g.rotate(Math.atan2(P[1].z-P[0].z,P[1].x-P[0].x)+PI/2);g.beginPath();g.moveTo(-2060*m,1200*m);g.lineTo(0,-2360*m);g.lineTo(2060*m,1200*m);g.closePath();g.stroke();g.restore();
   for(const k of[1660,2330]){g.beginPath();g.arc(G.fin.x,G.fin.z,k*m,0,7);g.stroke()}
   g.lineJoin='round';G.ctr.forEach((c,i)=>{const f=c.f;g.beginPath();g.arc(f.x,f.z,max(220*m,1.6*q),0,7);g.fill();
-    g.save();g.translate(f.x,f.z);g.rotate(v.rot);g.font='700 '+3775*m+'px Arial,Helvetica,sans-serif';g.lineWidth=max(200*m,3*q);g.strokeStyle='#fff';g.strokeText(i+1,R*.85,-R*.75);g.fillText(i+1,R*.85,-R*.75);g.restore()});
+    g.save();g.translate(f.x,f.z);g.rotate(v.rot);g.font='700 '+3775*m+'px Arial,Helvetica,sans-serif';g.lineWidth=max(200*m,3*q);g.strokeStyle='#fff';const tx=(t,x)=>{g.strokeText(t,x,-R*.75);g.fillText(t,x,-R*.75)};tx(i+1,R*.85);if(cv.id==='map'){const x=R*.95+g.measureText(i+1).width;g.font='700 '+2328*m+'px Arial,Helvetica,sans-serif';tx('-'+c.code,x)}g.restore()});
   g.globalAlpha=1;extra&&extra(g,q)
 }
 
@@ -303,9 +324,16 @@ function build3(){
   const m=new T.Matrix4,e=new T.Euler,q=new T.Quaternion,v=new T.Vector3,s=new T.Vector3;
   for(const k in bk){const l=bk[k],im=new T.InstancedMesh(l[0].b?gBirch:gSpruce,VC,l.length);im.frustumCulled=false;l.forEach((t,i)=>{e.set(sin(t.x)*.04,t.x*7,cos(t.z)*.04);q.setFromEuler(e);v.set(t.x,G.H(t.x,t.z)-.15,t.z);const w=t.h*(.85+.3*abs(sin(t.z)));s.set(w,t.h,w);im.setMatrixAt(i,m.compose(v,q,s))});const c=k%100;chunks.push({m:im,x:(c%Q+.5)*cs,z:((c/Q|0)+.5)*cs});world.add(im)}
   for(const f of G.F){const gg={sten:gStone,stuga:gHut,torn:gTower}[f.t];if(!gg)continue;const o=new T.Mesh(gg,VC);o.position.set(f.x,G.H(f.x,f.z)-.1,f.z);o.rotation.y=-f.a;world.add(o)}
-  // kontroller: tresidig skärm
-  for(const f of G.flags){const gr=new T.Group,tx=ctex(128,128,(c)=>{c.fillStyle='#fff';c.fillRect(0,0,128,128);c.fillStyle='#f2600c';c.beginPath();c.moveTo(128,0);c.lineTo(128,128);c.lineTo(0,128);c.fill();c.fillStyle='#14202e';c.fillRect(4,4,62,46);c.fillStyle='#fff';c.font='800 44px "Barlow Semi Condensed",sans-serif';c.textAlign='center';c.fillText(f.code,35,42)});
-    const mt=new T.MeshBasicMaterial({map:tx,side:T.DoubleSide,fog:false});for(let i=0;i<3;i++){const p=new T.Mesh(new T.PlaneGeometry(.75,.75),mt),a=i*2.094;p.position.set(sin(a)*.217,1.25,cos(a)*.217);p.rotation.y=a;gr.add(p)}
+  // kontroller: tresidig skärm, på natten reflexstav
+  const natt=lvl===2;
+  for(const f of G.flags){const gr=new T.Group,tx=ctex(128,128,(c)=>{c.fillStyle='#fff';c.fillRect(0,0,128,128);c.fillStyle='#ff671f';c.beginPath();c.moveTo(128,0);c.lineTo(128,128);c.lineTo(0,128);c.fill();c.fillStyle='#fff';c.fillRect(4,4,62,46);c.fillStyle='#000';c.font='800 44px "Barlow Semi Condensed",sans-serif';c.textAlign='center';c.fillText(f.code,35,42)});
+    if(natt){ // regelverket 4.19: i mörker reflexstav i blått, vitt och rött i stället för skärm. Förstorad så att den syns på en liten skärm.
+      [['#2f6bff',.3,1.5],['#ffffff',.15,1.275],['#ff2d20',.3,1.05]].forEach(([c,h,y])=>{const o=new T.Mesh(cyl(.085,.085,h,10),new T.MeshBasicMaterial({color:c,fog:false}));o.position.set(.16,y,0);gr.add(o)});
+      const sk=new T.MeshBasicMaterial({map:ctex(64,48,c=>{c.fillStyle='#fff';c.fillRect(0,0,64,48);c.fillStyle='#000';c.font='800 44px "Barlow Semi Condensed",sans-serif';c.textAlign='center';c.fillText(f.code,32,40)}),fog:false});
+      for(const w of[0,PI/2,PI,-PI/2]){const p=new T.Mesh(new T.PlaneGeometry(.44,.33),sk);p.position.set(0,1.98,0);p.rotation.y=w;gr.add(p)}
+    }else{
+      const mt=new T.MeshBasicMaterial({map:tx,side:T.DoubleSide,fog:false});for(let i=0;i<3;i++){const p=new T.Mesh(new T.PlaneGeometry(.75,.75),mt),a=i*2.094;p.position.set(sin(a)*.217,1.25,cos(a)*.217);p.rotation.y=a;gr.add(p)}
+    }
     gr.add(new T.Mesh(geo([[cyl(.03,.03,1.75,5),'#c9402a',0,.85],[box(.16,.1,.1),'#d11f1f',0,1.75]]),VC));gr.position.set(f.x,G.H(f.x,f.z),f.z);gr.rotation.y=f.x;world.add(gr);flagM.push(gr)}
   for(const[n,t,c]of[[G.start,'START','#b0127b'],[G.fin,'MÅL','#e8560c']]){const gr=new T.Group,p=n.e[0].pts,b=n.e[0].a===G.nodes.indexOf(n)?p[4]:p[p.length-5];gr.position.set(n.x,G.H(n.x,n.z),n.z);gr.rotation.y=Math.atan2(b[0]-n.x,b[1]-n.z);
     gr.add(new T.Mesh(geo([[cyl(.12,.12,4.4,8),c,-4.6,2.2],[cyl(.12,.12,4.4,8),c,4.6,2.2]]),VC));
@@ -328,7 +356,7 @@ function prepare(){const k=[seed,count,lvl].join('/');if(k!==key){G=makeWorld(se
   const p=G.start,e=p.e[0],q=e.a===G.nodes.indexOf(p)?e.pts[5]:e.pts[e.pts.length-6];P={x:p.x,z:p.z,a:Math.atan2(q[0]-p.x,-(q[1]-p.z)),v:0};camY=null}
 function setMode(m){mode=m;app.classList.toggle('menu',m==='menu');$('menu').hidden=m!=='menu';$('pause').hidden=m!=='pause';$('res').hidden=m!=='res';if(ng&&m!=='run')ng.gain.value=0;size()}
 function start(){audio();motion();mv.rot=0;$('go').disabled=true;$('go').textContent='Preparerar spåren…';setTimeout(()=>{prepare();time=0;cur=0;splits=[];route=[[P.x,P.z]];en=1;help=0;lastW=null;showT=0;$('mapbox').classList.remove('big');$('big').textContent='Förstora';setMode('run');hud();frame();say('Första kontrollen: kod '+G.ctr[0].code,'',3200);beep([[660,0,.12],[660,.35,.12],[990,.7,.4]]);menuUI();save()},40)}
-const bestKey=()=>'best2.'+[seed,count,['0','1t','2t'][lvl]].join('.') /* t: tätare spår, egna rekord */;
+const bestKey=()=>'best2.'+[seed,count,lvl+'r'].join('.') /* r: banor enligt regelverket, egna rekord */;
 function save(){store.set('opt',{seed,count,lvl,mute,pas})}
 function menuUI(){$('seed').value=seed;for(const[i,v]of[['len',count],['lvl',lvl],['pas',pas]])for(const b of $(i).children)b.setAttribute('aria-pressed',+b.dataset.v===v);const b=store.get(bestKey());$('best').textContent=b?'Ditt rekord på banan: '+fmt(b):'';$('rot').hidden=!sensor||pas===1;if(ok3){$('go').disabled=false;$('go').textContent='Till start'}$('snd').textContent=mute?'Ljud av':'Ljud på';$('snd').setAttribute('aria-pressed',!mute)}
 const today=()=>{const d=new Date;return(d.getFullYear()%100)*10000+(d.getMonth()+1)*100+d.getDate()};

@@ -9,7 +9,9 @@ Orientering på skidor i 3D med karta och kompass. `index.html` är hela spelet 
     npm install
     npm run bygg
 
-Farten per underlag ligger i `BASE`. Hur tätt spårnätet är per svårighet ligger i `NAT`. Lätt har det ursprungliga nätet, Klassisk och Natt tätare. Skogen och banan räknas fram ur bannumret i `makeWorld`, så ändringar där ger nya banor för alla nummer. Byt då också `best2.` i `bestKey` och töm rekorden, eftersom gamla tider inte gäller längre.
+Farten per underlag ligger i `BASE`. Hur tätt spårnätet är per svårighet ligger i `NAT`. Korsningar har tre vägar, någon enstaka fyra.
+
+Banorna läggs i `makeWorld` efter Regelverk för SkidO 2026-10-01 och förbundets tekniska arrangörsstöd: minst 50 m mellan kontroller, en korsning emellan om det är under 100 m, inga kontroller i branta backar, två rimliga vägval per sträcka när det går (`tva`), linjer som ansluter till ringarna, kodsiffror på kartan och reflexstav i stället för skärm på natten. Skogen och banan räknas fram ur bannumret i `makeWorld`, så ändringar där ger nya banor för alla nummer. Byt då också `best2.` i `bestKey` och töm rekorden, eftersom gamla tider inte gäller längre.
 
 Banan på kartan (start, kontroller, siffror, linjer och mål) ritas i `drawMap` med mått och färg från symbolfilen Bansymboler 1:10000, version 2026-2.
 
@@ -19,7 +21,7 @@ Spelet läser `window.portal.data` vid start och anropar `window.portal.spara(da
 
 | Fält | Innehåll | När två enheter ska slås ihop |
 | --- | --- | --- |
-| `rekord` | bästa tid i sekunder per `bannummer.kontroller.svårighet` (`0`, `1t`, `2t`; `1` och `2` är från det gamla, glesare nätet och används inte) | behåll den lägsta |
+| `rekord` | bästa tid i sekunder per `bannummer.kontroller.svårighet` (`0r`, `1r`, `2r`; andra ändelser är från äldre banor och används inte) | behåll den lägsta |
 | `val` | bana, längd, svårighet, ljud och hur kartan passas | senast sparad gäller |
 
 `rorelse: true` i `spel.json` låter spelet läsa telefonens rörelsesensor, så att spelaren kan passa kartan genom att vrida telefonen. Utan sensor går spelet över till att passa kartan för hand.
