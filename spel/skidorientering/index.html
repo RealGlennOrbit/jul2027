@@ -98,10 +98,10 @@ table{width:100%;border-collapse:collapse;margin-top:12px;font-variant-numeric:t
   <div class="sheet" id="menu"><div class="card">
     <h1>Skidorientering</h1>
     <p>Hitta kontrollerna i rätt ordning med karta och kompass. Snabbaste vägen är sällan den kortaste.</p>
-    <div class="opt"><label for="seed">Bana nummer (samma nummer ger alla samma skog)</label>
+    <div class="opt"><label for="seed">Bana nummer (samma nummer, längd och svårighet ger alla samma bana)</label>
       <div class="num"><input id="seed" inputmode="numeric" maxlength="6" autocomplete="off"><button id="today">Dagens</button><button id="rnd">Slumpa</button></div></div>
     <div class="opt"><span>Längd</span><div class="seg" id="len"><button data-v="4">Kort<small>4 kontroller</small></button><button data-v="7">Medel<small>7 kontroller</small></button><button data-v="10">Lång<small>10 kontroller</small></button></div></div>
-    <div class="opt"><span>Svårighet</span><div class="seg" id="lvl"><button data-v="0">Lätt<small>du syns på kartan</small></button><button data-v="1">Klassisk<small>bara karta, kompass</small></button><button data-v="2">Natt<small>med pannlampa</small></button></div></div>
+    <div class="opt"><span>Svårighet</span><div class="seg" id="lvl"><button data-v="0">Lätt<small>glesa spår, du syns på kartan</small></button><button data-v="1">Klassisk<small>tätare spår, bara karta och kompass</small></button><button data-v="2">Natt<small>tätast spår, med pannlampa</small></button></div></div>
     <div class="opt"><span>Passa kartan</span><div class="seg" id="pas" style="grid-template-columns:repeat(2,minmax(0,1fr))"><button data-v="0">Vrid telefonen<small>som en karta i handen</small></button><button data-v="1">För hand<small>dra i kompassen</small></button></div></div>
     <button class="go" id="go" disabled>Preparerar spåren…</button>
     <p id="best" style="font-size:15px"></p>
@@ -110,6 +110,7 @@ table{width:100%;border-collapse:collapse;margin-top:12px;font-variant-numeric:t
       <li><b>Tangentbord:</b> pilar eller WASD, Skift stakar, M förstorar kartan, Q och E vrider kartan, P pausar.</li>
       <li><b>Passa kartan:</b> kartan vrids inte av sig själv. Vrid telefonen som en ratt, eller dra runt kompassen med fingret om du valt För hand, tills kartans blå nordlinjer pekar som kompassnålen. Då blir kompassen grön. Med Lås kartan kan du vrida tillbaka telefonen utan att kartan följer med. Att vrida kartan med två fingrar fungerar alltid. Lås gärna skärmens rotation i telefonen.</li>
       <li><b>Kartan:</b> dra och nyp för att flytta och zooma. Tjock grön linje är bred skidled, tunn grön är smalt spår, gult är öppen mark, vitt är skog, blått är sjö eller myr och bruna linjer är höjdkurvor (5 m).</li>
+      <li><b>Spårnätet:</b> det blir tätare för varje svårighet. Fler korsningar ger fler vägval och gör det lättare att svänga fel.</li>
       <li><b>Kontroller:</b> de sitter alltid på spår. Kolla att kodsiffran stämmer. Det finns skärmar längs spåren som inte hör till din bana.</li>
       <li><b>Fart:</b> spår är snabbast, lössnö i skog långsammast. Stakning kostar ork.</li>
     </ul></details>
@@ -145,10 +146,13 @@ const store={get(k){if(PD)return k==='opt'?PD.val||null:PD.rekord[k.slice(6)]||n
 const W=1000,C=5,N=W/C,N1=N+1,M0=100,M1=900; // kartan täcker 100–900 m
 const KIND=['Bred skidled','Smalt spår','Sjöis','Öppen mark','Myr','Lössnö i skog'],BASE=[10.8,8.8,6.4,5.6,4.8,3.8];
 const FEAT={sten:'sten',stuga:'stuga',torn:'jakttorn',topp:'höjd',kors:'spårkorsning'};
+// Spårnätet per svårighet: K x K spårkorsningar, andel breda skidleder och antal skärmar som inte hör till banan
+const NAT=[{K:6,bred:.42,falska:10},{K:9,bred:.32,falska:18},{K:12,bred:.24,falska:26}];
 const rng=s=>()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 let G=null;
 
-function makeWorld(seed,count){
+function makeWorld(seed,count,lvl){
+  const nat=NAT[lvl],K=nat.K,A=710/(K-1),J=80*A/142,bukt=5*A/142;
   const r=rng(seed*7919+13),off=[0,1,2,3].map(()=>r()*9999|0);
   const h2=(x,y,o)=>{let n=Math.imul(x+o,374761393)+Math.imul(y-o,668265263)|0;n=Math.imul(n^n>>>13,1274126177);return((n^n>>>16)>>>0)/4294967296};
   const vn=(x,y,o)=>{const a=floor(x),b=floor(y);let u=x-a,v=y-b;u=u*u*(3-2*u);v=v*v*(3-2*v);const p=h2(a,b,o),q=h2(a+1,b,o),s=h2(a,b+1,o),t=h2(a+1,b+1,o);return p+(q-p)*u+(s-p)*v+(p-q-s+t)*u*v};
@@ -162,15 +166,15 @@ function makeWorld(seed,count){
   const bil=(a,x,z)=>{x=clamp(x/C,0,N-.001);z=clamp(z/C,0,N-.001);const i=x|0,j=z|0,u=x-i,v=z-j,k=j*N1+i;return(a[k]*(1-u)+a[k+1]*u)*(1-v)+(a[k+N1]*(1-u)+a[k+N1+1]*u)*v};
   const H=(x,z)=>{x=clamp(x/C,0,N-.001);z=clamp(z/C,0,N-.001);const i=x|0,j=z|0,u=x-i,v=z-j,k=j*N1+i,a=ht[k],d=ht[k+1],b=ht[k+N1],c=ht[k+N1+1];return u+v<1?a+u*(d-a)+v*(b-a):c+(1-u)*(b-c)+(1-v)*(d-c)};
   // spårnät
-  const K=6,nodes=[],edges=[],S=new Uint8Array(W*W);
-  for(let j=0;j<K;j++)for(let i=0;i<K;i++)nodes.push({x:145+i*142+(r()-.5)*80,z:145+j*142+(r()-.5)*80,e:[]});
+  const nodes=[],edges=[],S=new Uint8Array(W*W);
+  for(let j=0;j<K;j++)for(let i=0;i<K;i++)nodes.push({x:145+i*A+(r()-.5)*J,z:145+j*A+(r()-.5)*J,e:[]});
   let ca=[];for(let j=0;j<K;j++)for(let i=0;i<K;i++){const k=j*K+i;if(i<K-1)ca.push([k,k+1]);if(j<K-1)ca.push([k,k+K]);if(i<K-1&&j<K-1&&r()<.25)ca.push(r()<.5?[k,k+K+1]:[k+1,k+K])}
   ca=ca.map(e=>[r(),e]).sort((a,b)=>a[0]-b[0]).map(e=>e[1]);
   const par=nodes.map((_,i)=>i),find=i=>par[i]===i?i:par[i]=find(par[i]);
   for(const[a,b]of ca){const A=find(a),B=find(b);if(A===B&&r()>.3)continue;par[A]=B;
     const p=nodes[a],q=nodes[b],L=hypot(q.x-p.x,q.z-p.z),nx=-(q.z-p.z)/L,nz=(q.x-p.x)/L,am=(r()-.5)*L*.35,a2=(r()-.5)*L*.2,n=max(8,L/2|0),pts=[];
-    for(let i=0;i<=n;i++){const t=i/n,w=sin(PI*t)*am+sin(2*PI*t)*a2+sin(PI*t)*sin(t*17+a)*5;pts.push([p.x+(q.x-p.x)*t+nx*w,p.z+(q.z-p.z)*t+nz*w])}
-    const e={a,b,wide:r()<.42,pts};edges.push(e);p.e.push(e);q.e.push(e);
+    for(let i=0;i<=n;i++){const t=i/n,w=sin(PI*t)*am+sin(2*PI*t)*a2+sin(PI*t)*sin(t*17+a)*bukt;pts.push([p.x+(q.x-p.x)*t+nx*w,p.z+(q.z-p.z)*t+nz*w])}
+    const e={a,b,wide:r()<nat.bred,pts};edges.push(e);p.e.push(e);q.e.push(e);
     const R=e.wide?3.4:1.7;for(let i=0;i<n;i++)for(let s=0;s<3;s++){const x=pts[i][0]+(pts[i+1][0]-pts[i][0])*s/3,z=pts[i][1]+(pts[i+1][1]-pts[i][1])*s/3;
       for(let v=Math.ceil(z-R);v<=z+R;v++)for(let u=Math.ceil(x-R);u<=x+R;u++)if(hypot(u-x,v-z)<=R){const k=v*W+u;S[k]=max(S[k],e.wide?2:1)}}}
   const sAt=(x,z)=>S[clamp(Math.round(z),0,W-1)*W+clamp(Math.round(x),0,W-1)];
@@ -196,7 +200,7 @@ function makeWorld(seed,count){
   const codes=[];for(let i=31;i<99;i++)if(i!==66&&i!==68&&i!==86&&i!==89&&i!==98)codes.push([r(),i]);codes.sort((a,b)=>a[0]-b[0]);let ci=0;
   const flags=[],mk=(f,n)=>{let d=r()<.5?f.o:-f.o;if(!sAt(f.x+f.ux*d,f.z+f.uz*d))d=0;const g={x:f.x+f.ux*d,z:f.z+f.uz*d,code:codes[ci++][1],n,f};flags.push(g);return g};
   const ctr=course.map((f,i)=>mk(f,i));
-  pool.filter(f=>!used.has(f)&&D(f,fin)>30&&D(f,st)>30).map(f=>[r(),f]).sort((a,b)=>a[0]-b[0]).slice(0,10).forEach(e=>mk(e[1],-1));
+  pool.filter(f=>!used.has(f)&&D(f,fin)>30&&D(f,st)>30).map(f=>[r(),f]).sort((a,b)=>a[0]-b[0]).slice(0,nat.falska).forEach(e=>mk(e[1],-1));
   // träd, högst ett per 8 m-ruta
   const TN=125,trees=Array(TN*TN).fill(null);
   for(let j=0;j<TN;j++)for(let i=0;i<TN;i++){const x=(i+.1+r()*.8)*8,z=(j+.1+r()*.8)*8,q=r(),s=r(),b=r(),k=kind(x,z);
@@ -229,13 +233,18 @@ function drawMap(cv,v,extra){
   const dp=min(2,devicePixelRatio||1),w=cv.clientWidth,h=cv.clientHeight;if(!w||!h)return;if(cv.width!==(w*dp|0)||cv.height!==(h*dp|0)){cv.width=w*dp|0;cv.height=h*dp|0}
   const g=cv.getContext('2d');g.setTransform(dp,0,0,dp,0,0);g.fillStyle='#e7e9ea';g.fillRect(0,0,w,h);
   g.translate(w/2,h/2-(cv.id==='map'?24:0));g.rotate(-v.rot);g.scale(v.s,v.s);g.translate(-v.x,-v.z);g.drawImage(mapC,M0,M0,M1-M0,M1-M0);
-  const q=1/v.s;g.lineWidth=2.6*q;g.strokeStyle=g.fillStyle='#b0127b';g.globalAlpha=.9;g.lineJoin='round';
-  const P=[G.start,...G.ctr.map(c=>c.f),G.fin],R=max(13,11*q);
-  for(let i=0;i+1<P.length;i++){const a=P[i],b=P[i+1],d=hypot(b.x-a.x,b.z-a.z),ux=(b.x-a.x)/d,uz=(b.z-a.z)/d;g.beginPath();g.moveTo(a.x+ux*R*1.15,a.z+uz*R*1.15);g.lineTo(b.x-ux*R*1.1,b.z-uz*R*1.1);g.stroke()}
-  const a0=Math.atan2(P[1].z-P[0].z,P[1].x-P[0].x);g.beginPath();for(let k=0;k<3;k++)g.lineTo(P[0].x+cos(a0+k*2.094)*R*1.15,P[0].z+sin(a0+k*2.094)*R*1.15);g.closePath();g.stroke();
-  G.ctr.forEach((c,i)=>{const f=c.f;g.beginPath();g.arc(f.x,f.z,R,0,7);if(i===v.cur){g.save();g.lineWidth=4.6*q;g.stroke();g.restore()}else g.stroke();
-    g.save();g.translate(f.x,f.z);g.rotate(v.rot);g.font='800 '+19*q+'px "Barlow Semi Condensed",sans-serif';g.lineWidth=4*q;g.strokeStyle='#fff';g.strokeText(i+1,R*.85,-R*.75);g.fillText(i+1,R*.85,-R*.75);g.restore()});
-  for(const k of[.72,1.1]){g.beginPath();g.arc(G.fin.x,G.fin.z,R*k,0,7);g.stroke()}
+  // Banpåtryck med mått (tusendels mm) och violett från Bansymboler 1:10000, ver 2026-2. m räknar om till kartmeter.
+  const q=1/v.s,P=[G.start,...G.ctr.map(c=>c.f),G.fin],R=max(13,11*q),m=R/1995,lw=max(330*m,1.8*q),VI='#a626ff';g.lineJoin='miter';g.lineCap='butt';g.strokeStyle=g.fillStyle=VI;
+  // undre violett: ringar och linjer multipliceras, så att spåren syns igenom (703, 705)
+  g.globalCompositeOperation='multiply';g.lineWidth=lw;
+  for(let i=0;i+1<P.length;i++){const a=P[i],b=P[i+1],d=hypot(b.x-a.x,b.z-a.z),ux=(b.x-a.x)/d,uz=(b.z-a.z)/d,r0=(i?2500:2750)*m,r1=(i+2<P.length?2500:2850)*m;g.beginPath();g.moveTo(a.x+ux*r0,a.z+uz*r0);g.lineTo(b.x-ux*r1,b.z-uz*r1);g.stroke()}
+  G.ctr.forEach((c,i)=>{g.lineWidth=i===v.cur?lw*1.8:lw;g.beginPath();g.arc(c.f.x,c.f.z,R,0,7);g.stroke()});
+  // övre violett: start, mittpunkter, mål och siffror (701, 703, 706, 704)
+  g.globalCompositeOperation='source-over';g.lineWidth=lw;
+  g.save();g.translate(P[0].x,P[0].z);g.rotate(Math.atan2(P[1].z-P[0].z,P[1].x-P[0].x)+PI/2);g.beginPath();g.moveTo(-2060*m,1200*m);g.lineTo(0,-2360*m);g.lineTo(2060*m,1200*m);g.closePath();g.stroke();g.restore();
+  for(const k of[1660,2330]){g.beginPath();g.arc(G.fin.x,G.fin.z,k*m,0,7);g.stroke()}
+  g.lineJoin='round';G.ctr.forEach((c,i)=>{const f=c.f;g.beginPath();g.arc(f.x,f.z,max(220*m,1.6*q),0,7);g.fill();
+    g.save();g.translate(f.x,f.z);g.rotate(v.rot);g.font='700 '+3775*m+'px Arial,Helvetica,sans-serif';g.lineWidth=max(200*m,3*q);g.strokeStyle='#fff';g.strokeText(i+1,R*.85,-R*.75);g.fillText(i+1,R*.85,-R*.75);g.restore()});
   g.globalAlpha=1;extra&&extra(g,q)
 }
 
@@ -325,11 +334,11 @@ let msgT;const say=(t,c='',ms=2200)=>{const m=$('msg');m.textContent=t;m.classNa
 const target=()=>cur<G.ctr.length?G.ctr[cur].f:G.fin;
 function hud(){if(cur<G.ctr.length){const c=G.ctr[cur];$('nx').textContent='Kontroll '+(cur+1)+' av '+G.ctr.length;$('desc').textContent='Kod '+c.code+', '+c.f.txt}else{$('nx').textContent='Till mål';$('desc').textContent='Alla kontroller tagna'}}
 function frame(){const a=cur?G.ctr[cur-1].f:G.start,b=target(),w=mapEl.clientWidth||360,h=mapEl.clientHeight||300;mv.x=(a.x+b.x)/2;mv.z=(a.z+b.z)/2;mv.cur=cur;mv.s=clamp(min(w,h)/(hypot(a.x-b.x,a.z-b.z)+130),.5,2.6)}
-function prepare(){const k=seed+'/'+count;if(k!==key){G=makeWorld(seed,count);paintMap();build3();key=k}env(lvl===2);
+function prepare(){const k=[seed,count,lvl].join('/');if(k!==key){G=makeWorld(seed,count,lvl);paintMap();build3();key=k}env(lvl===2);
   const p=G.start,e=p.e[0],q=e.a===G.nodes.indexOf(p)?e.pts[5]:e.pts[e.pts.length-6];P={x:p.x,z:p.z,a:Math.atan2(q[0]-p.x,-(q[1]-p.z)),v:0};camY=null}
 function setMode(m){mode=m;app.classList.toggle('menu',m==='menu');$('menu').hidden=m!=='menu';$('pause').hidden=m!=='pause';$('res').hidden=m!=='res';if(ng&&m!=='run')ng.gain.value=0;size()}
 function start(){audio();motion();mv.rot=0;$('go').disabled=true;$('go').textContent='Preparerar spåren…';setTimeout(()=>{prepare();time=0;cur=0;splits=[];route=[[P.x,P.z]];en=1;help=0;lastW=null;showT=0;$('mapbox').classList.remove('big');$('big').textContent='Förstora';setMode('run');hud();frame();say('Första kontrollen: kod '+G.ctr[0].code,'',3200);beep([[660,0,.12],[660,.35,.12],[990,.7,.4]]);menuUI();save()},40)}
-const bestKey=()=>'best2.'+[seed,count,lvl].join('.');
+const bestKey=()=>'best2.'+[seed,count,['0','1t','2t'][lvl]].join('.') /* t: tätare spår, egna rekord */;
 function save(){store.set('opt',{seed,count,lvl,mute,pas})}
 function menuUI(){$('seed').value=seed;for(const[i,v]of[['len',count],['lvl',lvl],['pas',pas]])for(const b of $(i).children)b.setAttribute('aria-pressed',+b.dataset.v===v);const b=store.get(bestKey());$('best').textContent=b?'Ditt rekord på banan: '+fmt(b):'';$('rot').hidden=!sensor||pas===1;if(ok3){$('go').disabled=false;$('go').textContent='Till start'}$('snd').textContent=mute?'Ljud av':'Ljud på';$('snd').setAttribute('aria-pressed',!mute)}
 const today=()=>{const d=new Date;return(d.getFullYear()%100)*10000+(d.getMonth()+1)*100+d.getDate()};
@@ -380,11 +389,11 @@ let last=0,fr=0;
 function loop(ms){requestAnimationFrame(loop);const t=ms/1000,dt=min(.05,t-last);last=t;if(!G||mode==='res'||mode==='pause')return;if(mode==='run')step(dt);if(mode==='res')return;draw3(t,dt);
   if(mode==='run'){$('dial').style.transform='rotate('+-P.a+'rad)';mv.rot+=((keys.q?1:0)-(keys.e?1:0))*dt*1.8;const er=mv.rot-P.a;$('comp').classList.toggle('on',cos(er)>.978);if(fr++%2===0)drawMap(mapEl,mv,dot)}}
 
-/* snabbaste vägen: Dijkstra på 5 m-rutnät med samma fartmodell som spelaren */
+/* snabbaste vägen: Dijkstra på 5 m-rutnät med samma fartmodell som spelaren. D måste vara Float64: med Float32 avrundas tiderna och sökningen kan fastna */
 function ideal(){
   const sk=new Uint8Array(N1*N1);for(let j=0;j<N1;j++)for(let i=0;i<N1;i++){let b=9;for(let v=-1;v<2;v++)for(let u=-1;u<2;u++){const s=G.sAt(i*C+u*2,j*C+v*2);b=min(b,s===2?0:s?1:9)}sk[j*N1+i]=b<9?b:G.kind(i*C,j*C)}
   const stops=[G.start,...G.ctr,G.fin],id=p=>Math.round(p.z/C)*N1+Math.round(p.x/C),out=[];
-  for(let l=0;l+1<stops.length;l++){const a=id(stops[l]),b=id(stops[l+1]),D=new Float32Array(N1*N1).fill(1e9),pr=new Int32Array(N1*N1).fill(-1),hp=[[0,a]];D[a]=0;
+  for(let l=0;l+1<stops.length;l++){const a=id(stops[l]),b=id(stops[l+1]),D=new Float64Array(N1*N1).fill(1e9),pr=new Int32Array(N1*N1).fill(-1),hp=[[0,a]];D[a]=0;
     while(hp.length){const t=hp[0],e=hp.pop();if(hp.length){let i=0;for(;;){let c=2*i+1;if(c>=hp.length)break;if(c+1<hp.length&&hp[c+1][0]<hp[c][0])c++;if(hp[c][0]>=e[0])break;hp[i]=hp[c];i=c}hp[i]=e}
       const[d,k]=t;if(d>D[k])continue;if(k===b)break;const x=k%N1,z=k/N1|0;
       for(let v=-1;v<2;v++)for(let u=-1;u<2;u++){if(!u&&!v)continue;const X=x+u,Z=z+v;if(X<21||Z<21||X>179||Z>179)continue;const q=Z*N1+X,m=hypot(u,v)*C,w=d+m/vmax(max(sk[k],sk[q]),(G.ht[q]-G.ht[k])/m);if(w<D[q]){D[q]=w;pr[q]=k;let i=hp.length;const n=[w,q];while(i){const p=i-1>>1;if(hp[p][0]<=w)break;hp[i]=hp[p];i=p}hp[i]=n}}}
