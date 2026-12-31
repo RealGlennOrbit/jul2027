@@ -23,6 +23,9 @@ Spelet läser `window.portal.data` vid start och anropar `window.portal.spara(da
 | --- | --- | --- |
 | `rekord` | bästa tid i sekunder per `bannummer.kontroller.svårighet` (`0r`, `1r`, `2r`; andra ändelser är från äldre banor och används inte) | behåll den lägsta |
 | `val` | bana, längd, svårighet, ljud och hur kartan passas | senast sparad gäller |
+| `osant` | tider som inte har nått resultatlistan än, högst tre | senast sparad gäller |
+
+`tavling: true` i `spel.json` ger spelet `window.portal.tavla(fråga)`, som går till `tavla.php` på webbhotellet. Spelet använder `lista`, `resultat` och `skugga`. Anropen `oppna`, `anslut`, `loppen`, `starta`, `puls` och `lamna` är klara på servern för gemensam start, men spelet har inga knappar för det än. Åkare ritas från `andra[]`.
 
 `rorelse: true` i `spel.json` låter spelet läsa telefonens rörelsesensor, så att spelaren kan passa kartan genom att vrida telefonen. Utan sensor går spelet över till att passa kartan för hand.
 
