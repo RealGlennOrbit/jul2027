@@ -25,7 +25,9 @@ Spelet läser `window.portal.data` vid start och anropar `window.portal.spara(da
 | `val` | bana, längd, svårighet, ljud och hur kartan passas | senast sparad gäller |
 | `osant` | tider som inte har nått resultatlistan än, högst tre | senast sparad gäller |
 
-`tavling: true` i `spel.json` ger spelet `window.portal.tavla(fråga)`, som går till `tavla.php` på webbhotellet. Spelet använder `lista`, `resultat` och `skugga`. Anropen `oppna`, `anslut`, `loppen`, `starta`, `puls` och `lamna` är klara på servern för gemensam start, men spelet har inga knappar för det än. Åkare ritas från `andra[]`.
+`tavling: true` i `spel.json` ger spelet `window.portal.tavla(fråga)`, som går till `tavla.php` på webbhotellet. Spelet använder `lista`, `resultat` och `skugga`. Lopp med flera samtidigt går genom `loppen`, `oppna`, `anslut`, `starta`, `puls` och `lamna`. Väntrummet och klockan finns i avsnittet "Lopp med flera samtidigt" i koden. `starta` tar `intervall: true` för en minut mellan åkarna.
+
+Sensorn läses av portalsidan (`window.portal.rorelse`), eftersom Safari i iOS 26 inte ger rörelsedata till sidor i en ruta.
 
 `rorelse: true` i `spel.json` låter spelet läsa telefonens rörelsesensor, så att spelaren kan passa kartan genom att vrida telefonen. Utan sensor går spelet över till att passa kartan för hand.
 

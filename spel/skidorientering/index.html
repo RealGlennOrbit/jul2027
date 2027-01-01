@@ -106,6 +106,7 @@ table{width:100%;border-collapse:collapse;margin-top:12px;font-variant-numeric:t
     <div class="opt"><span>Passa kartan</span><div class="seg" id="pas" style="grid-template-columns:repeat(2,minmax(0,1fr))"><button data-v="0">Vrid telefonen<small>som en karta i handen</small></button><button data-v="1">För hand<small>dra i kompassen</small></button></div></div>
     <button class="go" id="go" disabled>Preparerar spåren…</button>
     <p id="best" style="font-size:15px"></p>
+    <div class="opt" id="samt" hidden><span>Tävla samtidigt</span><ol class="tl" id="oppna"></ol><button id="skapa">Skapa ett lopp på den här banan</button><p id="samtfel" role="alert" style="font-size:15px" hidden></p></div>
     <div class="opt" id="tavm" hidden><span id="tavr"></span><ol class="tl" id="tlm"></ol></div>
     <details><summary>Så spelar du</summary><ul>
       <li><b>Mobil:</b> håll fingret i skogen för att åka och dra åt sidan för att svänga. Släpp för att glida ut.</li>
@@ -115,14 +116,23 @@ table{width:100%;border-collapse:collapse;margin-top:12px;font-variant-numeric:t
       <li><b>Spårnätet:</b> det blir tätare för varje svårighet. Fler korsningar ger fler vägval och gör det lättare att svänga fel.</li>
       <li><b>Kontroller:</b> de sitter alltid på spår. Kolla att kodsiffran stämmer. På kartan står kontrollens nummer och sedan kodsiffran, till exempel 1-45. Det finns skärmar längs spåren som inte hör till din bana. På natten sitter det en reflexstav i blått, vitt och rött i stället för skärmen.</li>
       <li><b>Tävla mot andra:</b> när någon i familjen har åkt samma bana, längd och svårighet syns en resultatlista. Tryck på Åk mot för att se den åkarens skugga i skogen.</li>
+      <li><b>Tävla samtidigt:</b> en spelare skapar ett lopp, de andra ser det i sin meny och går med. Välj gemensam start, eller intervallstart med en minut mellan åkarna. Vid intervallstart räknas tiden från den egna starten. Klockan stannar inte vid paus.</li>
       <li><b>Fart:</b> spår är snabbast, lössnö i skog långsammast. Stakning kostar ork.</li>
     </ul></details>
   </div></div>
-  <div class="sheet" id="pause" hidden><div class="card"><h2>Paus</h2><p>Klockan står still.</p><div class="two"><button class="go" id="cont">Fortsätt</button><button class="go alt" id="quit">Avbryt loppet</button></div></div></div>
+  <div class="sheet" id="vant" hidden><div class="card">
+    <h2 id="vh">Väntrum</h2><p id="vp"></p>
+    <div class="opt" id="vtyp"><span>Startsätt</span><div class="seg" id="start" style="grid-template-columns:repeat(2,minmax(0,1fr))"><button data-v="0">Gemensam start<small>alla startar samtidigt</small></button><button data-v="1">Intervallstart<small>1 minut mellan åkarna</small></button></div></div>
+    <div class="opt"><span id="vr">Med i loppet</span><ol class="tl" id="vl"></ol></div>
+    <p id="vf" role="status"></p>
+    <div class="two"><button class="go" id="vgo">Starta</button><button class="go alt" id="vut">Lämna loppet</button></div>
+  </div></div>
+  <div class="sheet" id="pause" hidden><div class="card"><h2>Paus</h2><p id="ptx">Klockan står still.</p><div class="two"><button class="go" id="cont">Fortsätt</button><button class="go alt" id="quit">Avbryt loppet</button></div></div></div>
   <div class="sheet" id="res" hidden><div class="card">
     <h2 id="rh"></h2><p id="rp"></p>
     <canvas id="rmap" aria-label="Karta med ditt vägval"></canvas>
     <div id="key"><span><i style="background:#0a50d8"></i>Ditt vägval</span><span><i style="background:#ff8a00"></i>Snabbaste vägen</span><span id="kg" hidden><i style="background:#14202e"></i><b style="font-weight:500"></b></span></div>
+    <div class="opt" id="lopf" hidden><span>Loppet</span><ol class="tl" id="lopl"></ol></div>
     <div class="opt" id="tavf" hidden><span>Resultat på banan</span><ol class="tl" id="tlf"></ol></div>
     <table><thead><tr><th>Sträcka</th><th>Din tid</th><th>Idealtid</th><th>Skillnad</th></tr></thead><tbody id="spl"></tbody></table>
     <div class="two"><button class="go" id="again">Åk igen</button><button class="go alt" id="new">Ny bana</button></div>
@@ -369,13 +379,14 @@ function hud(){if(cur<G.ctr.length){const c=G.ctr[cur];$('nx').textContent='Kont
 function frame(){const a=cur?G.ctr[cur-1].f:G.start,b=target(),w=mapEl.clientWidth||360,h=mapEl.clientHeight||300;mv.x=(a.x+b.x)/2;mv.z=(a.z+b.z)/2;mv.cur=cur;mv.s=clamp(min(w,h)/(hypot(a.x-b.x,a.z-b.z)+130),.5,2.6)}
 function prepare(){const k=[seed,count,lvl].join('/');if(k!==key){G=makeWorld(seed,count,lvl);paintMap();build3();key=k}env(lvl===2);
   const p=G.start,e=p.e[0],q=e.a===G.nodes.indexOf(p)?e.pts[5]:e.pts[e.pts.length-6];P={x:p.x,z:p.z,a:Math.atan2(q[0]-p.x,-(q[1]-p.z)),v:0};camY=null}
-function setMode(m){mode=m;app.classList.toggle('menu',m==='menu');$('menu').hidden=m!=='menu';$('pause').hidden=m!=='pause';$('res').hidden=m!=='res';if(ng&&m!=='run')ng.gain.value=0;size()}
-function start(){audio();motion();mv.rot=0;$('go').disabled=true;$('go').textContent='Preparerar spåren…';const vanta=mot&&!skugga&&skuggP?Promise.race([skuggP,new Promise(r=>setTimeout(r,4000))]):null;setTimeout(async()=>{if(vanta)await vanta;prepare();nyaAndra();time=0;cur=0;splits=[];logg=[];route=[[P.x,P.z]];en=1;help=0;lastW=null;showT=0;$('mapbox').classList.remove('big');$('big').textContent='Förstora';setMode('run');hud();frame();say((skugga?'Du åker mot '+skugga.namn+'. ':'')+'Första kontrollen: kod '+G.ctr[0].code,'',3200);beep([[660,0,.12],[660,.35,.12],[990,.7,.4]]);menuUI();save()},40)}
+function setMode(m){mode=m;app.classList.toggle('menu',m==='menu');$('menu').hidden=m!=='menu';$('pause').hidden=m!=='pause';$('ptx').textContent=L?'Loppet pågår. Klockan går fast du har paus.':'Klockan står still.';$('res').hidden=m!=='res';if(ng&&m!=='run')ng.gain.value=0;size()}
+function start(){lamna(L&&L.mal===null);audio();const ror=motion();$('go').disabled=true;$('go').textContent='Preparerar spåren…';const vanta=mot&&!skugga&&skuggP?Promise.race([skuggP,new Promise(r=>setTimeout(r,4000))]):null;setTimeout(async()=>{if(vanta)await vanta;await ror;borja()},40)}
+function borja(){mv.rot=0;prepare();nyaAndra();time=0;cur=0;splits=[];logg=[];route=[[P.x,P.z]];en=1;help=0;lastW=null;showT=0;$('mapbox').classList.remove('big');$('big').textContent='Förstora';setMode('run');hud();frame();say((skugga?'Du åker mot '+skugga.namn+'. ':'')+'Första kontrollen: kod '+G.ctr[0].code,'',3200);beep([[660,0,.12],[660,.35,.12],[990,.7,.4]]);menuUI();save()}
 const bestKey=()=>'best2.'+[seed,count,lvl+'r'].join('.') /* r: banor enligt regelverket, egna rekord */;
-function save(){store.set('opt',{seed,count,lvl,mute,pas})}
-function menuUI(){$('seed').value=seed;for(const[i,v]of[['len',count],['lvl',lvl],['pas',pas]])for(const b of $(i).children)b.setAttribute('aria-pressed',+b.dataset.v===v);const b=store.get(bestKey());$('best').textContent=b?'Ditt rekord på banan: '+fmt(b):'';$('rot').hidden=!sensor||pas===1;if(ok3){$('go').disabled=false;$('go').textContent='Till start'}$('snd').textContent=mute?'Ljud av':'Ljud på';$('snd').setAttribute('aria-pressed',!mute);if(mode==='menu')hamtaLista()}
+function save(){store.set('opt',{seed,count,lvl,mute,pas,ror:1})}
+function menuUI(){$('seed').value=seed;for(const[i,v]of[['len',count],['lvl',lvl],['pas',pas]])for(const b of $(i).children)b.setAttribute('aria-pressed',+b.dataset.v===v);const b=store.get(bestKey());$('best').textContent=b?'Ditt rekord på banan: '+fmt(b):'';$('rot').hidden=!sensor||pas===1;if(ok3){$('go').disabled=false;$('go').textContent='Till start'}$('snd').textContent=mute?'Ljud av':'Ljud på';$('snd').setAttribute('aria-pressed',!mute);if(mode==='menu'){hamtaLista();if(!loppT)hamtaLopp()}}
 /* ---------- Tävla mot andra ---------- */
-// andra[] ritas i skogen: en skugga i dag, och de andra åkarna när gemensam start byggs. pos(t) ger [x,z,riktning] eller null.
+// andra[] ritas i skogen: en skugga i dag, eller de andra åkarna i ett lopp. pos(t) ger [x,z,riktning] eller null.
 const LOGG=1800; // sekunder som skuggan sparas, ett läge per sekund i halva meter
 let logg=[],mot='',skugga=null,skuggP=null,andra=[],listnr=0,tavK='';
 const banK=()=>bestKey().slice(6),tavla=f=>PO&&PO.tavla?PO.tavla({bana:banK(),...f}):Promise.reject(new Error('saknas'));
@@ -393,15 +404,62 @@ async function skickaTid(rec){const f={tid:+time.toFixed(2),delar:splits.map(s=>
   catch(e){if(rec){PD.osant={...(PD.osant||{}),[k]:f};const n=Object.keys(PD.osant);while(n.length>3)delete PD.osant[n.shift()];PO.spara(PD)}}}
 const lagePa=(v,t)=>{const n=v.length/2-1,i=min(floor(t),n);if(t>n+3)return null;const j=min(i+1,n),u=t>=n?0:t-i,x=v[i*2]/2,z=v[i*2+1]/2,X=v[j*2]/2,Z=v[j*2+1]/2;return[x+(X-x)*u,z+(Z-z)*u,hypot(X-x,Z-z)>.4?Math.atan2(X-x,-(Z-z)):null]};
 function nyaAndra(){for(const a of andra)scene.remove(a.o);andra=skugga?[figur(skugga.namn,t=>lagePa(skugga.vag,t))]:[]}
-function figur(namn,pos){const o=new T.Group,m=new T.Mesh(gMan('#19b5d8'),new T.MeshLambertMaterial({vertexColors:true,transparent:true,opacity:.6})),s=new T.Sprite(new T.SpriteMaterial({map:ctex(256,64,g=>{g.font='800 38px "Barlow Semi Condensed",sans-serif';const w=min(250,g.measureText(namn).width+28);g.fillStyle='#14202ed0';g.fillRect(128-w/2,6,w,52);g.fillStyle='#fff';g.textAlign='center';g.fillText(namn,128,45,226)}),depthWrite:false}));
+function figur(namn,pos,farg){const o=new T.Group,m=new T.Mesh(gMan(farg||'#19b5d8'),farg?VC:new T.MeshLambertMaterial({vertexColors:true,transparent:true,opacity:.6})),s=new T.Sprite(new T.SpriteMaterial({map:ctex(256,64,g=>{g.font='800 38px "Barlow Semi Condensed",sans-serif';const w=min(250,g.measureText(namn).width+28);g.fillStyle='#14202ed0';g.fillRect(128-w/2,6,w,52);g.fillStyle='#fff';g.textAlign='center';g.fillText(namn,128,45,226)}),depthWrite:false}));
   s.scale.set(1.9,.475,1);s.position.y=2.35;o.add(m,s);o.visible=false;scene.add(o);return{o,m,pos,a:0}}
 const motText=()=>{const s=skugga&&skugga.delar&&skugga.delar[splits.length-1];if(s===undefined||s===null)return'';const d=time-s;return' '+(abs(d)<.5?'Lika med ':fmt(abs(d))+(d<0?' före ':' efter '))+skugga.namn+'.'};
+
+/* ---------- Lopp med flera samtidigt ---------- */
+// Servern (tavla.php) håller reda på vilka som är med, starttiden och var alla är. Klockan är serverns, så alla får samma start.
+// L är loppet man är med i: s = senaste svaret, min = egen starttid, mal = egen sluttid, prov = de andras lägen.
+const PULS=1000,EFTER=2200; // ms mellan anropen, och hur långt efter de andra ritas så att rörelsen blir jämn
+const FARG=['#c22a1e','#1766b5','#d9a400','#0d7a43','#5b3aa6','#b0127b','#e8560c','#14202e'];
+let L=null,intervall=0,loppT;
+const srvNu=()=>Date.now()+(L?L.diff:0),loppTid=()=>max(0,(srvNu()-L.min)/1000)+help*30;
+const banText=b=>{const[s,c,l]=b.split('.');return'Bana '+s+', '+{4:'kort',7:'medel',10:'lång'}[c]+', '+['lätt','klassisk','natt'][parseInt(l)]};
+const lrad=(nr,namn,tid,jag,knapp)=>{const li=document.createElement('li'),sp=(t,c)=>{const e=document.createElement('span');e.textContent=t;e.className=c;li.append(e)};if(jag)li.className='jag';sp(nr,'');sp(namn,'n');sp(tid,'');if(knapp)li.append(knapp);return li};
+const samtFel=t=>{$('samtfel').textContent=t||'';$('samtfel').hidden=!t};
+/** Öppna lopp visas i menyn och uppdateras medan den är framme. */
+async function hamtaLopp(){clearTimeout(loppT);if(!PO||!PO.tavla)return;
+  if(mode==='menu'&&!L&&!document.hidden)try{const l=(await PO.tavla({gor:'loppen'})).lopp.filter(x=>x.akare.some(a=>!a.borta&&!a.jag));if(mode==='menu'&&!L){$('samt').hidden=false;
+    $('oppna').replaceChildren(...l.map(x=>{const b=document.createElement('button'),v=x.akare.find(a=>!a.borta&&!a.jag);b.textContent='Gå med';b.onclick=()=>gaMed({gor:'anslut',kod:x.kod});return lrad('',v.namn+': '+banText(x.bana),'',0,b)}));$('oppna').hidden=!l.length}}catch(e){$('samt').hidden=true}
+  clearTimeout(loppT);loppT=setTimeout(hamtaLopp,5000)}
+let gar=false;
+async function gaMed(f){if(gar)return;gar=true;samtFel('');audio();const ror=motion(),t0=Date.now();$('skapa').disabled=true;
+  try{const s=await PO.tavla(f);L={kod:s.kod,diff:0,rtt:1e9,min:0,mal:null,prov:{},s,hort:0,fel:0};const[a,b,c]=s.bana.split('.');seed=+a;count=+b;lvl=parseInt(c);menuUI();intervall=0;$('menu').hidden=true;$('vant').hidden=false;taEmot(s,t0);L.timer=setTimeout(pulsa,PULS);L.tick=setInterval(vanta,200);
+    await ror;setTimeout(()=>{if(L&&!L.igang)prepare()},60)}
+  catch(e){samtFel(e.typ==='nat'?'Det gick inte att nå loppet. Kontrollera nätet och försök igen.':e.message);hamtaLopp()}
+  gar=false;$('skapa').disabled=false}
+function taEmot(s,t0){const t1=Date.now();if(t1-t0<L.rtt){L.rtt=t1-t0;L.diff=s.nu-(t0+t1)/2}L.s=s;L.fel=0;const jag=s.akare.find(a=>a.jag);if(s.start&&jag&&!L.igang)L.min=s.start+(jag.fran||0);
+  for(const a of s.akare){if(a.jag)continue;if(a.x!==null){const p=L.prov[a.id]=L.prov[a.id]||[],t=s.nu-(a.alder||0),u=p[p.length-1];if(!u||t-u[0]>150)p.push([t,a.x,a.z,a.a]);if(p.length>8)p.shift()}
+    if(a.mal!==null&&L.igang&&!L[a.id]){L[a.id]=1;if(mode==='run')say(a.namn+' är i mål på '+fmt(a.mal)+'.')}}
+  if(!L.igang)vanta();else if(mode==='res')loppLista()}
+async function pulsa(){const l=L;if(!l)return;const t0=Date.now(),f={gor:'puls',kod:l.kod};if(l.igang)Object.assign(f,{x:+P.x.toFixed(1),z:+P.z.toFixed(1),a:+(P.a%(2*PI)).toFixed(2),tagna:cur});if(l.mal!==null)f.mal=l.mal;
+  try{const s=await PO.tavla(f);if(L!==l)return;taEmot(s,t0)}catch(e){if(L!==l)return;if(e.typ==='lopp'){if(!l.igang){lamna(0);samtFel('Loppet finns inte längre.');return}l.slut=1}else if(++l.fel===4&&mode==='run')say('Ingen kontakt med de andra. Kör vidare, tiden räknas.','',3500)}
+  if(L===l&&!l.slut&&!(mode==='res'&&l.s.akare.every(a=>a.mal!==null||a.borta&&!a.jag)))l.timer=setTimeout(pulsa,mode==='res'?2500:PULS)}
+/** Väntrummet: vilka som är med, och nedräkning till den egna starten. Kartan visas först vid start. */
+function vanta(){if(!L||L.igang)return;const s=L.s,n=s.akare.filter(a=>!a.borta).length,kvar=(L.min-srvNu())/1000,igang=!!s.start;
+  if(igang&&kvar<=0){clearInterval(L.tick);if(mode==='menu')loppStart();return}
+  $('vp').textContent=banText(s.bana)+'.';$('vh').textContent=igang?'Du startar om '+fmt(Math.ceil(kvar)):'Väntrum';$('vr').textContent=igang?'Startlista':'Med i loppet';
+  $('vtyp').hidden=igang||!s.vard||!('intervall'in s);for(const b of $('start').children)b.setAttribute('aria-pressed',+b.dataset.v===intervall);
+  $('vl').replaceChildren(...s.akare.map((a,i)=>{const k=(s.start+(a.fran||0)-srvNu())/1000;return lrad(i+1+'.',a.namn+(a.jag?' (du)':'')+(a.borta?', borta':''),!igang?'':k>0?'om '+fmt(Math.ceil(k)):'startat',a.jag)}));
+  $('vgo').hidden=igang||!s.vard;$('vgo').disabled=n<2;
+  $('vf').textContent=igang?(s.intervall?'En minut mellan åkarna, i den ordning ni gick med. Kartan får du vid start.':'Alla startar samtidigt. Kartan får du vid start.'):n<2?'Väntar på fler. De andra ser loppet i sin meny i Skidorientering.':s.vard?'Starta när alla är med.':'Väntar på att loppet startas.';
+  const h=Math.ceil(kvar);if(igang&&h<=5&&h!==L.hort){L.hort=h;beep([[660,0,.12]])}}
+function loppStart(){L.igang=true;mot='';skugga=null;$('vant').hidden=true;borja();
+  andra=L.s.akare.filter(a=>!a.jag).map((a,i)=>{const o=figur(a.namn,()=>{const n=L&&L.s.akare.find(b=>b.id===a.id),p=L&&L.prov[a.id];if(!n||n.borta||n.mal!==null||!p||!p.length)return null;const t=srvNu()-EFTER;let j=p.findIndex(q=>q[0]>t);if(j<0)j=p.length;const A=p[max(0,j-1)],B=p[min(j,p.length-1)],u=B[0]>A[0]?clamp((t-A[0])/(B[0]-A[0]),0,1):0;return[A[1]+(B[1]-A[1])*u,A[2]+(B[2]-A[2])*u,A[3]+Math.atan2(sin(B[3]-A[3]),cos(B[3]-A[3]))*u]},FARG[i%8]);return o});
+  time=loppTid()}
+function loppLista(){if(!L)return;const l=[...L.s.akare].map(a=>a.jag?{...a,mal:L.mal}:a).sort((a,b)=>(a.mal===null)-(b.mal===null)||a.mal-b.mal||b.tagna-a.tagna);$('lopf').hidden=false;
+  $('lopl').replaceChildren(...l.map((a,i)=>{const k=(L.s.start+(a.fran||0)-srvNu())/1000;return lrad(a.mal===null?'':i+1+'.',a.namn+(a.jag?' (du)':''),a.mal!==null?fmt(a.mal):a.borta?'avbrutit':k>0?'startar om '+fmt(Math.ceil(k)):a.tagna+' av '+G.ctr.length+' kontroller',a.jag)}))}
+/** Lämnar loppet. Med meddela=1 får de andra veta det. */
+function lamna(meddela){if(!L)return;const l=L;L=null;clearTimeout(l.timer);clearInterval(l.tick);$('vant').hidden=true;$('lopf').hidden=true;if(meddela)PO.tavla({gor:'lamna',kod:l.kod}).catch(()=>{});if(mode==='menu'){$('menu').hidden=false;menuUI();hamtaLopp()}}
+$('skapa').onclick=()=>gaMed({gor:'oppna',bana:banK()});$('vut').onclick=()=>lamna(1);$('start').onclick=e=>{const b=e.target.closest('button');if(b){intervall=+b.dataset.v;vanta()}};
+$('vgo').onclick=async()=>{const l=L,t0=Date.now();$('vgo').disabled=true;try{const s=await PO.tavla({gor:'starta',kod:l.kod,intervall:!!intervall});if(L===l)taEmot(s,t0)}catch(e){$('vf').textContent=e.typ==='nat'?'Ingen kontakt. Försök igen.':e.message}};
 
 const today=()=>{const d=new Date;return(d.getFullYear()%100)*10000+(d.getMonth()+1)*100+d.getDate()};
 
 function step(dt){
   while(logg.length<=time*2&&logg.length<=LOGG*2)logg.push(Math.round(P.x*2),Math.round(P.z*2));
-  time+=dt;const f=max(inp.f,keys.f?1:0),br=inp.b||keys.b,st=clamp(inp.s+(keys.r?1:0)-(keys.l?1:0),-1,1);let sp=(inp.sp||keys.sp)&&en>0&&(f||inp.sp);
+  time=L?loppTid():time+dt;const f=max(inp.f,keys.f?1:0),br=inp.b||keys.b,st=clamp(inp.s+(keys.r?1:0)-(keys.l?1:0),-1,1);let sp=(inp.sp||keys.sp)&&en>0&&(f||inp.sp);
   const go=f||sp,k=G.kind(P.x,P.z),dx=sin(P.a),dz=-cos(P.a),sl=(G.H(P.x+dx*2.5,P.z+dz*2.5)-G.H(P.x-dx*2.5,P.z-dz*2.5))/5;
   let t=go?vmax(k,sl)*(sp?1.35:1):sl<-.04?min(9,-sl*(k<2?40:14)):0;if(br)t=P.v>.5?0:-1.6;
   en=clamp(en+(sp?-dt/9:dt/(go?26:12)),0,1);if(sp&&en<=0)inp.sp=0;
@@ -413,7 +471,7 @@ function step(dt){
   const ti=P.x/8|0,tj=P.z/8|0;for(let j=tj-1;j<=tj+1;j++)for(let i=ti-1;i<=ti+1;i++){const t=G.trees[j*G.TN+i];if(t)push(t.x,t.z,.55)}
   for(const f of G.F)if(f.t!=='topp'&&f.t!=='kors'&&abs(f.x-P.x)<6&&abs(f.z-P.z)<6)push(f.x,f.z,{sten:1.7,stuga:3.6,torn:1.3}[f.t]);
   const ox=P.x,oz=P.z;P.x=clamp(P.x,M0+6,M1-6);P.z=clamp(P.z,M0+6,M1-6);if(ox!==P.x||oz!==P.z){P.v*=.9;say('Här slutar kartan','bad',900)}
-  const L=route[route.length-1];if(hypot(L[0]-P.x,L[1]-P.z)>4)route.push([+P.x.toFixed(1),+P.z.toFixed(1)]);
+  const fo=route[route.length-1];if(hypot(fo[0]-P.x,fo[1]-P.z)>4)route.push([+P.x.toFixed(1),+P.z.toFixed(1)]);
   // stämpling
   let at=null;for(const g of G.flags)if(hypot(g.x-P.x,g.z-P.z)<4.5)at=g;
   if(at&&at!==lastW){if(at===G.ctr[cur]){splits.push(time);cur++;hud();frame();beep([[1250,0,.12],[1650,.13,.22]]);say(cur<G.ctr.length?'Kontroll '+cur+' tagen.'+motText()+' Nästa kod: '+G.ctr[cur].code:'Sista kontrollen tagen.'+motText()+' Mot mål!','ok',skugga?3800:2800)}else if(at.n>=0&&at.n<cur)say('Kod '+at.code+' har du redan tagit');else{beep([[330,0,.15]]);say('Kod '+at.code+' är inte din. Du söker '+(cur<G.ctr.length?G.ctr[cur].code:'målet'),'',2200)}}
@@ -444,7 +502,7 @@ function draw3(t,dt){
 }
 function dot(g,q){if(lvl!==0&&showT<=0)return;g.save();g.translate(P.x,P.z);g.rotate(P.a);g.scale(q,q);g.beginPath();g.moveTo(0,-14);g.lineTo(9,10);g.lineTo(0,5);g.lineTo(-9,10);g.closePath();g.fillStyle='#0a50d8';g.strokeStyle='#fff';g.lineWidth=3;g.stroke();g.fill();g.restore()}
 let last=0,fr=0;
-function loop(ms){requestAnimationFrame(loop);const t=ms/1000,dt=min(.05,t-last);last=t;if(!G||mode==='res'||mode==='pause')return;if(mode==='run')step(dt);if(mode==='res')return;draw3(t,dt);
+function loop(ms){requestAnimationFrame(loop);const t=ms/1000,dt=min(.05,t-last);let mer=L&&mode==='run'?min(.4,t-last)-dt:0;last=t;if(!G||mode==='res'||mode==='pause')return;if(mode==='run')step(dt);while(mer>.001&&mode==='run'){step(min(.05,mer));mer-=.05}if(mode==='res')return;draw3(t,dt);
   if(mode==='run'){$('dial').style.transform='rotate('+-P.a+'rad)';mv.rot+=((keys.q?1:0)-(keys.e?1:0))*dt*1.8;const er=mv.rot-P.a;$('comp').classList.toggle('on',cos(er)>.978);if(fr++%2===0)drawMap(mapEl,mv,dot)}}
 
 /* snabbaste vägen: Dijkstra på 5 m-rutnät med samma fartmodell som spelaren. D måste vara Float64: med Float32 avrundas tiderna och sökningen kan fastna */
@@ -460,7 +518,8 @@ function ideal(){
 }
 function finish(){
   beep([[784,0,.15],[988,.16,.15],[1175,.32,.5]]);const id=ideal(),it=id.reduce((s,l)=>s+l.t,0),q=time/it,md=q<1.2?'Guld':q<1.5?'Silver':q<2?'Brons':null,old=store.get(bestKey()),rec=!old||time<old;if(rec)store.set(bestKey(),time);while(logg.length<=time*2&&logg.length<=LOGG*2)logg.push(Math.round(P.x*2),Math.round(P.z*2));skickaTid(rec);
-  setMode('res');$('res').scrollTop=0;$('rh').textContent='I mål på '+fmt(time);
+  if(L){L.mal=+time.toFixed(2);clearTimeout(L.timer);pulsa()}
+  setMode('res');$('res').scrollTop=0;$('lopf').hidden=true;loppLista();$('again').textContent=L?'Åk ensam':'Åk igen';$('rh').textContent='I mål på '+fmt(time);
   let di=0;for(let i=1;i<route.length;i++)di+=hypot(route[i][0]-route[i-1][0],route[i][1]-route[i-1][1]);
   $('rp').textContent=(md?md+'! ':'Bra kämpat! ')+'Bana '+seed+', '+(di/1000).toFixed(1).replace('.',',')+' km. '+(rec?(old?'Nytt rekord, förra var '+fmt(old)+'.':'Första tiden på banan.'):'Rekordet är '+fmt(old)+'.')+(help?' Tiden innehåller '+help*30+' s tillägg för hjälp.':'')+(skugga?' '+(time<skugga.tid?'Du slog ':'Du var efter ')+skugga.namn+' med '+fmt(abs(time-skugga.tid))+'.':'');const sv=skugga&&skugga.vag;$('kg').hidden=!sv;if(sv)$('kg').lastChild.textContent='Skugga: '+skugga.namn;
   $('spl').innerHTML=splits.map((s,i)=>{const t=s-(i?splits[i-1]:0),d=t-id[i].t;return`<tr><td>${i<G.ctr.length?(i+1)+' ('+G.ctr[i].code+')':'Mål'}</td><td>${fmt(t)}</td><td>${fmt(id[i].t)}</td><td class="${d>id[i].t*.8?'w':''}">${d<0?'−':'+'}${fmt(abs(d))}</td></tr>`}).join('')+`<tr><td><b>Totalt</b></td><td><b>${fmt(time)}</b></td><td>${fmt(it)}</td><td>${time<it?'−':'+'}${fmt(abs(time-it))}</td></tr>`;
@@ -486,30 +545,36 @@ const zoom=f=>mv.s=clamp(mv.s*f,.35,5);mapEl.addEventListener('wheel',e=>{e.prev
 $('rot').onclick=()=>{lock=!lock;$('rot').textContent=lock?'Lås upp':'Lås kartan'};
 {const c=$('comp');let id=null,a=0;const an=e=>{const b=c.getBoundingClientRect();return Math.atan2(e.clientY-b.top-b.height/2,e.clientX-b.left-b.width/2)};c.addEventListener('pointerdown',e=>{id=e.pointerId;c.setPointerCapture(id);a=an(e)});c.addEventListener('pointermove',e=>{if(e.pointerId!==id)return;const n=an(e);mv.rot-=Math.atan2(sin(n-a),cos(n-a));a=n});for(const n of['pointerup','pointercancel'])c.addEventListener(n,()=>id=null)}
 /* Telefonens vridning runt skärmens normal, dubbel utväxling: 90 graders vridning ger ett halvt varv */
-let ey=null,perms=null,asked=false;const touch=matchMedia('(pointer:coarse)').matches;
+let ey=null,perms=null,asked=false;
+const touch=matchMedia('(pointer:coarse)').matches;
 if(touch&&window.claude&&claude.use)claude.use('permissions').then(p=>perms=p,()=>{});
 function tilt(e){if(e.alpha===null||e.beta===null)return;const d=PI/180,A=e.alpha*d,B=e.beta*d,Y=e.gamma*d,cA=cos(A),sA=sin(A),cB=cos(B),sB=sin(B),cY=cos(Y),sY=sin(Y);
   if(!sensor){sensor=true;$('rot').hidden=pas===1}
   const x=[cA*cY-sA*sB*sY,sA*cY+cA*sB*sY,-cB*sY];if(ey){const z=Math.asin(clamp(x[0]*ey[0]+x[1]*ey[1]+x[2]*ey[2],-1,1));if(!lock&&!pas&&mode==='run'&&abs(z)<.7)mv.rot+=z*2}ey=[-sA*cB,cA*cB,sB]}
+const ejSensor=t=>{$('rot').hidden=true;say(t,'',5000)};
 async function motion(){if(!touch||asked||pas)return;asked=true;
+  // I portalen läser portalsidan sensorn åt spelet
+  if(PO&&PO.rorelse){const s=await PO.rorelse(tilt);if(s!=='ja'){setTimeout(()=>ejSensor(s==='nej'?'Telefonen tillåter inte rörelse. Dra runt kompassen i stället.':'Ingen rörelsesensor här. Dra runt kompassen i stället.'),3600)}return}
   // iOS kräver att frågan ställs direkt i knapptrycket
   const D=window.DeviceOrientationEvent,ios=D&&D.requestPermission?D.requestPermission().catch(()=>0):0;
   try{if(perms)await perms.request(['motion'])}catch(e){}
   await ios;addEventListener('deviceorientation',tilt);
-  let n=0;const t=setInterval(()=>{if(sensor)clearInterval(t);else if(mode==='run'&&!pas&&++n>4){clearInterval(t);pas=1;save();menuUI();say('Ingen rörelsesensor här. Dra runt kompassen.','',4000)}},1000)}
+  let n=0;const t=setInterval(()=>{if(sensor)clearInterval(t);else if(mode==='run'&&!pas&&++n>4){clearInterval(t);ejSensor('Ingen rörelsesensor här. Dra runt kompassen.')}},1000)}
+if(touch&&screen.orientation)screen.orientation.addEventListener('change',()=>{if(mode==='run'&&!pas&&sensor)say('Skärmen vred sig. Lås skärmens rotation i telefonen, så vrids bara kartan.','',5000)});
 $('fit').onclick=frame;
 $('big').onclick=()=>{const b=$('mapbox').classList.toggle('big');$('big').textContent=b?'Förminska':'Förstora';frame()};
 $('help').onclick=()=>{if(mode!=='run')return;if(lvl===0){mv.x=P.x;mv.z=P.z;return}time+=30;help++;showT=5;mv.x=P.x;mv.z=P.z;say('Du är här. 30 sekunder tillagda')};
 $('snd').onclick=()=>{mute=!mute;menuUI();save()};$('pau').onclick=()=>setMode('pause');$('cont').onclick=()=>{audio();setMode('run')};
-const toMenu=()=>{setMode('menu');prepare();menuUI()};$('quit').onclick=toMenu;$('go').onclick=start;$('again').onclick=start;
+const toMenu=()=>{lamna(L&&L.mal===null);setMode('menu');prepare();menuUI();samtFel('');hamtaLopp()};$('quit').onclick=toMenu;$('go').onclick=start;$('again').onclick=start;
 const rnd=()=>{seed=1+floor(random()*99999);menuUI();save()};$('rnd').onclick=rnd;$('today').onclick=()=>{seed=today();menuUI();save()};$('new').onclick=()=>{rnd();toMenu()};
 $('seed').addEventListener('input',e=>{const v=parseInt(e.target.value.replace(/\D/g,''))||0;seed=v;save();const b=store.get(bestKey());$('best').textContent=b?'Ditt rekord på banan: '+fmt(b):'';hamtaLista()});
-for(const i of['len','lvl','pas'])$(i).onclick=e=>{const b=e.target.closest('button');if(!b)return;if(i==='len')count=+b.dataset.v;else if(i==='pas')pas=+b.dataset.v;else{lvl=+b.dataset.v;if(ok3&&G)env(lvl===2)}menuUI();save()};
+for(const i of['len','lvl','pas'])$(i).onclick=e=>{const b=e.target.closest('button');if(!b)return;if(i==='len')count=+b.dataset.v;else if(i==='pas'){pas=+b.dataset.v;if(!sensor)asked=false}else{lvl=+b.dataset.v;if(ok3&&G)env(lvl===2)}menuUI();save()};
 
 /* ---------- Start, med återställning om sidan uppdateras ---------- */
 function helpLabel(){$('help').textContent=lvl===0?'Till mig':'Hjälp +30 s'}
 const _m=setMode;setMode=function(m){_m(m);helpLabel()};
-function boot(d){d=d||{};const o=store.get('opt')||{};seed=Number.isInteger(o.seed)?o.seed:today();count=[4,7,10].includes(o.count)?o.count:4;lvl=[0,1,2].includes(o.lvl)?o.lvl:0;mute=!!o.mute;pas=o.pas===1?1:0;
+function boot(d){d=d||{};const o=store.get('opt')||{};seed=Number.isInteger(o.seed)?o.seed:today();count=[4,7,10].includes(o.count)?o.count:4;lvl=[0,1,2].includes(o.lvl)?o.lvl:0;mute=!!o.mute;pas=o.pas===1&&o.ror?1:0; // utan ror: valt automatiskt av ett gammalt fel, prova sensorn igen
+
   if(d.g){seed=d.seed;count=d.count;lvl=d.lvl}
   setTimeout(()=>{try{if(!T)throw 0;init3();prepare()}catch(e){ok3=false;console.error(e);menuUI();$('go').textContent='3D-grafik saknas';$('best').textContent='Spelet behöver WebGL. Prova en annan webbläsare.';return}
     menuUI();if(d.g){({P,time,cur,splits,route,en,help}=d.g);hud();setMode('pause');frame()}requestAnimationFrame(loop)},60)}
