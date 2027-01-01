@@ -54,6 +54,7 @@ h1,h2{margin:0;line-height:1.05;font-weight:800}
 #comp{position:absolute;left:16px;top:16px;width:84px;height:84px;touch-action:none;cursor:grab}#comp.on circle{fill:#d3f5df;stroke:#0d7a43;stroke-width:6}
 #mbt{position:absolute;right:12px;bottom:max(14px,env(safe-area-inset-bottom));display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end;left:12px}
 #mbt button{background:#fffffff2;box-shadow:0 0 0 1px #14202e50;font-size:15px;padding:0 9px}
+#mbt button:disabled{background:#d5dbe2;color:#5b6775;cursor:default}
 </style>
 <div id="app" class="menu">
   <div id="view" aria-label="Spelvy">
@@ -102,7 +103,7 @@ table{width:100%;border-collapse:collapse;margin-top:12px;font-variant-numeric:t
     <div class="opt"><label for="seed">Bana nummer (samma nummer, längd och svårighet ger alla samma bana)</label>
       <div class="num"><input id="seed" inputmode="numeric" maxlength="6" autocomplete="off"><button id="today">Dagens</button><button id="rnd">Slumpa</button></div></div>
     <div class="opt"><span>Längd</span><div class="seg" id="len"><button data-v="4">Kort<small>4 kontroller</small></button><button data-v="7">Medel<small>7 kontroller</small></button><button data-v="10">Lång<small>10 kontroller</small></button></div></div>
-    <div class="opt"><span>Svårighet</span><div class="seg" id="lvl"><button data-v="0">Lätt<small>glesa spår, du syns på kartan</small></button><button data-v="1">Klassisk<small>tätare spår, bara karta och kompass</small></button><button data-v="2">Natt<small>tätast spår, med pannlampa</small></button></div></div>
+    <div class="opt"><span>Svårighet</span><div class="seg" id="lvl"><button data-v="0">Lätt<small>glesa spår, du syns på kartan</small></button><button data-v="1">Klassisk<small>tätare spår, se var du är 3 gånger</small></button><button data-v="2">Natt<small>tätast spår, med pannlampa</small></button></div></div>
     <div class="opt"><span>Passa kartan</span><div class="seg" id="pas" style="grid-template-columns:repeat(2,minmax(0,1fr))"><button data-v="0">Vrid telefonen<small>som en karta i handen</small></button><button data-v="1">För hand<small>dra i kompassen</small></button></div></div>
     <button class="go" id="go" disabled>Preparerar spåren…</button>
     <p id="best" style="font-size:15px"></p>
@@ -113,6 +114,7 @@ table{width:100%;border-collapse:collapse;margin-top:12px;font-variant-numeric:t
       <li><b>Tangentbord:</b> pilar eller WASD, Skift stakar, M förstorar kartan, Q och E vrider kartan, P pausar.</li>
       <li><b>Passa kartan:</b> kartan vrids inte av sig själv. Vrid telefonen som en ratt, eller dra runt kompassen med fingret om du valt För hand, tills kartans blå nordlinjer pekar som kompassnålen. Då blir kompassen grön. Med Lås kartan kan du vrida tillbaka telefonen utan att kartan följer med. Att vrida kartan med två fingrar fungerar alltid. Lås gärna skärmens rotation i telefonen.</li>
       <li><b>Kartan:</b> dra och nyp för att flytta och zooma. Tjock grön linje är bred skidled, tunn grön är smalt spår, gult är öppen mark, vitt är skog, blått är sjö eller myr och bruna linjer är höjdkurvor (5 m).</li>
+      <li><b>Vilse?</b> På Klassisk kan du trycka på Var är jag? tre gånger per lopp. Då syns du på kartan i fem sekunder, utan tidstillägg. På Natt får du titta hur ofta du vill, men det kostar 30 sekunder varje gång.</li>
       <li><b>Spårnätet:</b> det blir tätare för varje svårighet. Fler korsningar ger fler vägval och gör det lättare att svänga fel.</li>
       <li><b>Kontroller:</b> de sitter alltid på spår. Kolla att kodsiffran stämmer. På kartan står kontrollens nummer och sedan kodsiffran, till exempel 1-45. Det finns skärmar längs spåren som inte hör till din bana. På natten sitter det en reflexstav i blått, vitt och rött i stället för skärmen.</li>
       <li><b>Tävla mot andra:</b> när någon i familjen har åkt samma bana, längd och svårighet syns en resultatlista. Tryck på Åk mot för att se den åkarens skugga i skogen.</li>
@@ -367,7 +369,8 @@ function build3(){
 }
 
 /* ---------- Spelet ---------- */
-let mode='menu',lvl=0,count=4,seed=0,key='',P={x:0,z:0,a:0,v:0},time=0,cur=0,splits=[],route=[],en=1,stroke=0,lock=false,sensor=false,pas=0,showT=0,lastW=null,camP=0,camY=null,help=0;
+let mode='menu',lvl=0,count=4,seed=0,key='',P={x:0,z:0,a:0,v:0},time=0,cur=0,splits=[],route=[],en=1,stroke=0,lock=false,sensor=false,pas=0,showT=0,lastW=null,camP=0,camY=null,help=0,kollar=0;
+const KOLLAR=3; // så många gånger per lopp får spelaren på Klassisk se var hen är, utan tidstillägg
 const inp={f:0,s:0,b:0,sp:0},keys={},mv={x:500,z:500,s:1,rot:0,cur:0};
 const app=$('app'),mapEl=$('map');
 let ac=null,noise,ng,mute=false;
@@ -381,7 +384,7 @@ function prepare(){const k=[seed,count,lvl].join('/');if(k!==key){G=makeWorld(se
   const p=G.start,e=p.e[0],q=e.a===G.nodes.indexOf(p)?e.pts[5]:e.pts[e.pts.length-6];P={x:p.x,z:p.z,a:Math.atan2(q[0]-p.x,-(q[1]-p.z)),v:0};camY=null}
 function setMode(m){mode=m;app.classList.toggle('menu',m==='menu');$('menu').hidden=m!=='menu';$('pause').hidden=m!=='pause';$('ptx').textContent=L?'Loppet pågår. Klockan går fast du har paus.':'Klockan står still.';$('res').hidden=m!=='res';if(ng&&m!=='run')ng.gain.value=0;size()}
 function start(){lamna(L&&L.mal===null);audio();const ror=motion();$('go').disabled=true;$('go').textContent='Preparerar spåren…';const vanta=mot&&!skugga&&skuggP?Promise.race([skuggP,new Promise(r=>setTimeout(r,4000))]):null;setTimeout(async()=>{if(vanta)await vanta;await ror;borja()},40)}
-function borja(){mv.rot=0;prepare();nyaAndra();time=0;cur=0;splits=[];logg=[];route=[[P.x,P.z]];en=1;help=0;lastW=null;showT=0;$('mapbox').classList.remove('big');$('big').textContent='Förstora';setMode('run');hud();frame();say((skugga?'Du åker mot '+skugga.namn+'. ':'')+'Första kontrollen: kod '+G.ctr[0].code,'',3200);beep([[660,0,.12],[660,.35,.12],[990,.7,.4]]);menuUI();save()}
+function borja(){mv.rot=0;prepare();nyaAndra();time=0;cur=0;splits=[];logg=[];route=[[P.x,P.z]];en=1;help=0;kollar=KOLLAR;lastW=null;showT=0;$('mapbox').classList.remove('big');$('big').textContent='Förstora';setMode('run');hud();frame();say((skugga?'Du åker mot '+skugga.namn+'. ':'')+'Första kontrollen: kod '+G.ctr[0].code,'',3200);beep([[660,0,.12],[660,.35,.12],[990,.7,.4]]);menuUI();save()}
 const bestKey=()=>'best2.'+[seed,count,lvl+'r'].join('.') /* r: banor enligt regelverket, egna rekord */;
 function save(){store.set('opt',{seed,count,lvl,mute,pas,ror:1})}
 function menuUI(){$('seed').value=seed;for(const[i,v]of[['len',count],['lvl',lvl],['pas',pas]])for(const b of $(i).children)b.setAttribute('aria-pressed',+b.dataset.v===v);const b=store.get(bestKey());$('best').textContent=b?'Ditt rekord på banan: '+fmt(b):'';$('rot').hidden=!sensor||pas===1;if(ok3){$('go').disabled=false;$('go').textContent='Till start'}$('snd').textContent=mute?'Ljud av':'Ljud på';$('snd').setAttribute('aria-pressed',!mute);if(mode==='menu'){hamtaLista();if(!loppT)hamtaLopp()}}
@@ -477,7 +480,7 @@ function step(dt){
   if(at&&at!==lastW){if(at===G.ctr[cur]){splits.push(time);cur++;hud();frame();beep([[1250,0,.12],[1650,.13,.22]]);say(cur<G.ctr.length?'Kontroll '+cur+' tagen.'+motText()+' Nästa kod: '+G.ctr[cur].code:'Sista kontrollen tagen.'+motText()+' Mot mål!','ok',skugga?3800:2800)}else if(at.n>=0&&at.n<cur)say('Kod '+at.code+' har du redan tagit');else{beep([[330,0,.15]]);say('Kod '+at.code+' är inte din. Du söker '+(cur<G.ctr.length?G.ctr[cur].code:'målet'),'',2200)}}
   lastW=at;
   if(cur===G.ctr.length&&hypot(G.fin.x-P.x,G.fin.z-P.z)<6){splits.push(time);finish();return}
-  if(showT>0)showT-=dt;
+  if(showT>0){showT-=dt;if(showT<=0)helpLabel()}
   const phase=stroke;stroke+=dt*(go?(sp?1.5:1.05)*(k===5?1.15:1):0);
   if(ng)ng.gain.value=mute?0:min(.09,abs(P.v)*.006)*(go?.55+.45*sin(stroke*2*PI):.8);
   $('clock').textContent=fmt(time);$('sf').textContent=KIND[k];$('kmh').textContent=(abs(P.v)*3.6|0)+' km/h'+(sl>.06?', uppför':sl<-.06?', utför':'');$('bar').firstChild.style.transform='scaleX('+en+')'
@@ -521,7 +524,7 @@ function finish(){
   if(L){L.mal=+time.toFixed(2);clearTimeout(L.timer);pulsa()}
   setMode('res');$('res').scrollTop=0;$('lopf').hidden=true;loppLista();$('again').textContent=L?'Åk ensam':'Åk igen';$('rh').textContent='I mål på '+fmt(time);
   let di=0;for(let i=1;i<route.length;i++)di+=hypot(route[i][0]-route[i-1][0],route[i][1]-route[i-1][1]);
-  $('rp').textContent=(md?md+'! ':'Bra kämpat! ')+'Bana '+seed+', '+(di/1000).toFixed(1).replace('.',',')+' km. '+(rec?(old?'Nytt rekord, förra var '+fmt(old)+'.':'Första tiden på banan.'):'Rekordet är '+fmt(old)+'.')+(help?' Tiden innehåller '+help*30+' s tillägg för hjälp.':'')+(skugga?' '+(time<skugga.tid?'Du slog ':'Du var efter ')+skugga.namn+' med '+fmt(abs(time-skugga.tid))+'.':'');const sv=skugga&&skugga.vag;$('kg').hidden=!sv;if(sv)$('kg').lastChild.textContent='Skugga: '+skugga.namn;
+  $('rp').textContent=(md?md+'! ':'Bra kämpat! ')+'Bana '+seed+', '+(di/1000).toFixed(1).replace('.',',')+' km. '+(rec?(old?'Nytt rekord, förra var '+fmt(old)+'.':'Första tiden på banan.'):'Rekordet är '+fmt(old)+'.')+(help?' Tiden innehåller '+help*30+' s tillägg för hjälp.':'')+(lvl===1&&kollar<KOLLAR?' Du kollade var du var '+(KOLLAR-kollar)+(KOLLAR-kollar>1?' gånger.':' gång.'):'')+(skugga?' '+(time<skugga.tid?'Du slog ':'Du var efter ')+skugga.namn+' med '+fmt(abs(time-skugga.tid))+'.':'');const sv=skugga&&skugga.vag;$('kg').hidden=!sv;if(sv)$('kg').lastChild.textContent='Skugga: '+skugga.namn;
   $('spl').innerHTML=splits.map((s,i)=>{const t=s-(i?splits[i-1]:0),d=t-id[i].t;return`<tr><td>${i<G.ctr.length?(i+1)+' ('+G.ctr[i].code+')':'Mål'}</td><td>${fmt(t)}</td><td>${fmt(id[i].t)}</td><td class="${d>id[i].t*.8?'w':''}">${d<0?'−':'+'}${fmt(abs(d))}</td></tr>`}).join('')+`<tr><td><b>Totalt</b></td><td><b>${fmt(time)}</b></td><td>${fmt(it)}</td><td>${time<it?'−':'+'}${fmt(abs(time-it))}</td></tr>`;
   resD=()=>{const pts=[G.start,...G.ctr,G.fin,...route.map(p=>({x:p[0],z:p[1]}))],xs=pts.map(p=>p.x),zs=pts.map(p=>p.z),a=min(...xs),b=max(...xs),c=min(...zs),d=max(...zs),e=$('rmap');
     drawMap(e,{x:(a+b)/2,z:(c+d)/2,s:min(e.clientWidth/(b-a+70),e.clientHeight/(d-c+70)),rot:0,cur:-1},(g,q)=>{const ln=(p,c,w)=>{g.beginPath();p.forEach((v,i)=>i?g.lineTo(v[0],v[1]):g.moveTo(v[0],v[1]));g.strokeStyle='#fff';g.lineWidth=(w+2)*q;g.stroke();g.strokeStyle=c;g.lineWidth=w*q;g.stroke()};ln(id.flatMap(l=>l.p),'#ff8a00',4);if(sv){const p=[];for(let i=0;i<sv.length;i+=2)p.push([sv[i]/2,sv[i+1]/2]);ln(p,'#14202e',2.6)}ln(route,'#0a50d8',2.6)})};resD()
@@ -563,7 +566,9 @@ async function motion(){if(!touch||asked||pas)return;asked=true;
 if(touch&&screen.orientation)screen.orientation.addEventListener('change',()=>{if(mode==='run'&&!pas&&sensor)say('Skärmen vred sig. Lås skärmens rotation i telefonen, så vrids bara kartan.','',5000)});
 $('fit').onclick=frame;
 $('big').onclick=()=>{const b=$('mapbox').classList.toggle('big');$('big').textContent=b?'Förminska':'Förstora';frame()};
-$('help').onclick=()=>{if(mode!=='run')return;if(lvl===0){mv.x=P.x;mv.z=P.z;return}time+=30;help++;showT=5;mv.x=P.x;mv.z=P.z;say('Du är här. 30 sekunder tillagda')};
+$('help').onclick=()=>{if(mode!=='run')return;if(lvl===0||lvl===1&&showT>0){mv.x=P.x;mv.z=P.z;return}
+  if(lvl===1){if(kollar<1)return;kollar--;showT=5;mv.x=P.x;mv.z=P.z;helpLabel();say('Du är här. '+(kollar?kollar+(kollar>1?' gånger':' gång')+' kvar':'Det var sista gången'));return}
+  time+=30;help++;showT=5;mv.x=P.x;mv.z=P.z;say('Du är här. 30 sekunder tillagda')};
 $('snd').onclick=()=>{mute=!mute;menuUI();save()};$('pau').onclick=()=>setMode('pause');$('cont').onclick=()=>{audio();setMode('run')};
 const toMenu=()=>{lamna(L&&L.mal===null);setMode('menu');prepare();menuUI();samtFel('');hamtaLopp()};$('quit').onclick=toMenu;$('go').onclick=start;$('again').onclick=start;
 const rnd=()=>{seed=1+floor(random()*99999);menuUI();save()};$('rnd').onclick=rnd;$('today').onclick=()=>{seed=today();menuUI();save()};$('new').onclick=()=>{rnd();toMenu()};
@@ -571,15 +576,15 @@ $('seed').addEventListener('input',e=>{const v=parseInt(e.target.value.replace(/
 for(const i of['len','lvl','pas'])$(i).onclick=e=>{const b=e.target.closest('button');if(!b)return;if(i==='len')count=+b.dataset.v;else if(i==='pas'){pas=+b.dataset.v;if(!sensor)asked=false}else{lvl=+b.dataset.v;if(ok3&&G)env(lvl===2)}menuUI();save()};
 
 /* ---------- Start, med återställning om sidan uppdateras ---------- */
-function helpLabel(){$('help').textContent=lvl===0?'Till mig':'Hjälp +30 s'}
+function helpLabel(){$('help').textContent=lvl===0?'Till mig':lvl===1?'Var är jag? '+kollar:'Hjälp +30 s';$('help').disabled=lvl===1&&kollar<1&&showT<=0}
 const _m=setMode;setMode=function(m){_m(m);helpLabel()};
 function boot(d){d=d||{};const o=store.get('opt')||{};seed=Number.isInteger(o.seed)?o.seed:today();count=[4,7,10].includes(o.count)?o.count:4;lvl=[0,1,2].includes(o.lvl)?o.lvl:0;mute=!!o.mute;pas=o.pas===1&&o.ror?1:0; // utan ror: valt automatiskt av ett gammalt fel, prova sensorn igen
 
   if(d.g){seed=d.seed;count=d.count;lvl=d.lvl}
   setTimeout(()=>{try{if(!T)throw 0;init3();prepare()}catch(e){ok3=false;console.error(e);menuUI();$('go').textContent='3D-grafik saknas';$('best').textContent='Spelet behöver WebGL. Prova en annan webbläsare.';return}
-    menuUI();if(d.g){({P,time,cur,splits,route,en,help}=d.g);hud();setMode('pause');frame()}requestAnimationFrame(loop)},60)}
+    menuUI();if(d.g){({P,time,cur,splits,route,en,help,kollar}=d.g);hud();setMode('pause');frame()}requestAnimationFrame(loop)},60)}
 const hot=window.claude&&window.claude.hot;
-if(hot&&hot.snapshot)hot.snapshot(()=>({seed,count,lvl,g:mode==='run'||mode==='pause'?{P,time,cur,splits,route,en,help}:null}));
+if(hot&&hot.snapshot)hot.snapshot(()=>({seed,count,lvl,g:mode==='run'||mode==='pause'?{P,time,cur,splits,route,en,help,kollar}:null}));
 if(hot&&hot.ready)hot.ready(boot);else boot(hot&&hot.data);
 }
 </script>
