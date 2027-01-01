@@ -352,7 +352,7 @@ function build3(){
       const mt=new T.MeshBasicMaterial({map:tx,side:T.DoubleSide,fog:false});for(let i=0;i<3;i++){const p=new T.Mesh(new T.PlaneGeometry(.75,.75),mt),a=i*2.094;p.position.set(sin(a)*.217,1.25,cos(a)*.217);p.rotation.y=a;gr.add(p)}
     }
     gr.add(new T.Mesh(geo([[cyl(.03,.03,1.75,5),'#c9402a',0,.85],[box(.16,.1,.1),'#d11f1f',0,1.75]]),VC));gr.position.set(f.x,G.H(f.x,f.z),f.z);gr.rotation.y=f.x;world.add(gr);flagM.push(gr)}
-  for(const[n,t,c]of[[G.start,'START','#b0127b'],[G.fin,'MÅL','#e8560c']]){const gr=new T.Group,p=n.e[0].pts,b=n.e[0].a===G.nodes.indexOf(n)?p[4]:p[p.length-5];gr.position.set(n.x,G.H(n.x,n.z),n.z);gr.rotation.y=Math.atan2(b[0]-n.x,b[1]-n.z);
+  for(const[n,t,c]of[[G.start,'START','#b0127b'],[G.fin,'MÅL','#e8560c']]){const gr=new T.Group,p=n.e[0].pts,b=n.e[0].a===G.nodes.indexOf(n)?p[4]:p[p.length-5];gr.position.set(n.x,G.H(n.x,n.z),n.z);const A=startRiktning();gr.rotation.y=n===G.start?Math.atan2(sin(A),-cos(A)):Math.atan2(b[0]-n.x,b[1]-n.z);
     gr.add(new T.Mesh(geo([[cyl(.12,.12,4.4,8),c,-4.6,2.2],[cyl(.12,.12,4.4,8),c,4.6,2.2]]),VC));
     const bt=new T.MeshBasicMaterial({map:ctex(512,64,g=>{g.fillStyle=c;g.fillRect(0,0,512,64);g.fillStyle='#fff';g.font='800 52px "Barlow Semi Condensed",sans-serif';g.textAlign='center';g.fillText(t,256,50)})});for(const r of[0,PI]){const o=new T.Mesh(new T.PlaneGeometry(9.2,1.15),bt);o.position.set(0,3.8,r?-.02:.02);o.rotation.y=r;gr.add(o)}world.add(gr)}
   ['#1766b5','#d9a400','#0d7a43','#b0127b','#c22a1e','#5b3aa6'].forEach((c,i)=>{const o=new T.Mesh(gMan(c),VC),e=G.edges[(i*7+3)%G.edges.length];world.add(o);npcs.push({o,e,d:1,i:i*9%e.pts.length,v:4.5+i*.35})})
@@ -370,8 +370,10 @@ let msgT;const say=(t,c='',ms=2200)=>{const m=$('msg');m.textContent=t;m.classNa
 const target=()=>cur<G.ctr.length?G.ctr[cur].f:G.fin;
 function hud(){if(cur<G.ctr.length){const c=G.ctr[cur];$('nx').textContent='Kontroll '+(cur+1)+' av '+G.ctr.length;$('desc').textContent='Kod '+c.code+', '+c.f.txt}else{$('nx').textContent='Till mål';$('desc').textContent='Alla kontroller tagna'}}
 function frame(){const a=cur?G.ctr[cur-1].f:G.start,b=target(),w=mapEl.clientWidth||360,h=mapEl.clientHeight||300;mv.x=(a.x+b.x)/2;mv.z=(a.z+b.z)/2;mv.cur=cur;mv.s=clamp(min(w,h)/(hypot(a.x-b.x,a.z-b.z)+130),.5,2.6)}
+/** Åkarens riktning i starten: spåret som leder mot första kontrollen. Viker alla spår av mer än 45 grader står åkaren rakt mot kontrollen i stället. */
+function startRiktning(){const p=G.start,k=G.nodes.indexOf(p),c=G.ctr[0],m=Math.atan2(c.x-p.x,-(c.z-p.z));let b=m,bd=PI/4;for(const e of p.e){const q=e.a===k?e.pts[5]:e.pts[e.pts.length-6],a=Math.atan2(q[0]-p.x,-(q[1]-p.z)),d=abs(Math.atan2(sin(a-m),cos(a-m)));if(d<bd){bd=d;b=a}}return b}
 function prepare(){const k=[seed,count,lvl].join('/');if(k!==key){G=makeWorld(seed,count,lvl);paintMap();build3();key=k}env(lvl===2);
-  const p=G.start,e=p.e[0],q=e.a===G.nodes.indexOf(p)?e.pts[5]:e.pts[e.pts.length-6];P={x:p.x,z:p.z,a:Math.atan2(q[0]-p.x,-(q[1]-p.z)),v:0};camY=null}
+  P={x:G.start.x,z:G.start.z,a:startRiktning(),v:0};camY=null}
 function setMode(m){mode=m;app.classList.toggle('menu',m==='menu');$('menu').hidden=m!=='menu';$('pause').hidden=m!=='pause';$('ptx').textContent=L?'Loppet pågår. Klockan går fast du har paus.':'Klockan står still.';$('res').hidden=m!=='res';if(ng&&m!=='run')ng.gain.value=0;size()}
 function start(){lamna(L&&L.mal===null);audio();const ror=motion();$('go').disabled=true;$('go').textContent='Preparerar spåren…';const vanta=mot&&!skugga&&skuggP?Promise.race([skuggP,new Promise(r=>setTimeout(r,4000))]):null;setTimeout(async()=>{if(vanta)await vanta;await ror;borja()},40)}
 function borja(){mv.rot=0;prepare();nyaAndra();time=0;cur=0;splits=[];logg=[];route=[[P.x,P.z]];en=1;help=0;kollar=KOLLAR;lastW=null;showT=0;$('mapbox').classList.remove('big');$('big').textContent='Förstora';setMode('run');hud();frame();say((skugga?'Du åker mot '+skugga.namn+'. ':'')+'Första kontrollen: kod '+G.ctr[0].code,'',3200);beep([[660,0,.12],[660,.35,.12],[990,.7,.4]]);menuUI();save()}
